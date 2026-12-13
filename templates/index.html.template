@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="bg">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Photo gallery</title>
+  <title>Фотогалерия</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/css/nanogallery2.min.css">
@@ -27,6 +27,12 @@
     .letters button{flex:none;min-width:1.9rem;padding:.2rem .4rem;background:var(--deep);border:1px solid var(--line);border-radius:2px;cursor:pointer;font-size:.875rem}
     .letters button:hover{border-color:var(--amber)}
     .total{flex:none;color:var(--fog);font-size:.875rem;font-variant-numeric:tabular-nums}
+    .tb-end{flex:none;display:flex;align-items:center;gap:.75rem}
+    .lang{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+    .lang button{padding:.3rem .7rem;background:var(--deep);border:0;cursor:pointer;font-size:.8125rem;font-weight:500;letter-spacing:.02em;color:var(--fog)}
+    .lang button+button{border-left:1px solid var(--line)}
+    .lang button[aria-pressed=true]{background:var(--amber);color:var(--ink)}
+    .lang button:hover:not([aria-pressed=true]){color:var(--print)}
 
     /* album tiles */
     .grid{display:grid;gap:1.25rem 1rem;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));grid-auto-flow:row dense}
@@ -76,7 +82,7 @@
     @media (max-width:699px){
       :root{--tb:5.75rem}
       .tb{display:grid;grid-template-columns:1fr auto;grid-template-rows:2.75rem 2.5rem;gap:.15rem 1rem;align-content:center}
-      .find{flex:none;width:100%;grid-area:1/1}.total{grid-area:1/2}.letters{grid-area:2/1/3/3}
+      .find{flex:none;width:100%;grid-area:1/1}.tb-end{grid-area:1/2}.letters{grid-area:2/1/3/3}
       /* only the innermost header stays pinned, so nested panels do not eat the screen */
       .panel,.years{--lvl:0!important}
       .panel:has(.panel) > .p-head{position:static}
@@ -90,31 +96,65 @@
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/jquery.nanogallery2.min.js"></script>
 </head>
-<body><main><h1>Photo gallery</h1>
+<body><main><h1 id="photina-title">Фотогалерия</h1>
 <div id="photina-albums"></div>
 <script>
 const photinaAlbums = [__ALBUM_LIST__];
 (() => {
+  /* ---------- language: Bulgarian by default, English on request; the choice is remembered ---------- */
+  const STRINGS = {
+    bg: {
+      title: 'Фотогалерия', find: 'Търсене на албум', jump: 'Към буква', language: 'Език',
+      previous: 'Предишен', next: 'Следващ', newer: 'По-нов', older: 'По-стар', close: 'Затвори', clickClose: 'Щракнете, за да затворите',
+      loading: 'Зареждане…', failed: 'Албумът не може да бъде зареден.', noMatch: 'Няма албум с такова име.', undated: 'Без дата',
+      empty: 'Все още няма албуми.',
+      months: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
+      album: n => n === 1 ? '1 албум' : `${n} албума`, photo: n => n === 1 ? '1 снимка' : `${n} снимки`,
+      of: (a, b) => `${a} от ${b}`,
+      viewer: {Camera: 'Фотоапарат', Lens: 'Обектив', Flash: 'Светкавица', 'Focal length': 'Фокусно разстояние', Aperture: 'Бленда', Exposure: 'Експозиция', ISO: 'ISO', Date: 'Дата', Location: 'Местоположение'}
+    },
+    en: {
+      title: 'Photo gallery', find: 'Find an album', jump: 'Jump to letter', language: 'Language',
+      previous: 'Previous', next: 'Next', newer: 'Newer', older: 'Older', close: 'Close', clickClose: 'Click to close',
+      loading: 'Loading…', failed: 'Unable to load this album.', noMatch: 'No album matches that name.', undated: 'Undated',
+      empty: 'No albums are available yet.',
+      months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      album: n => n === 1 ? '1 album' : `${n} albums`, photo: n => n === 1 ? '1 photo' : `${n} photos`,
+      of: (a, b) => `${a} of ${b}`,
+      viewer: {}
+    }
+  };
+  const STORE = 'photina-language';
+  let lang = 'bg';
+  try { if (localStorage.getItem(STORE) === 'en') lang = 'en'; } catch (e) { /* storage blocked: keep the default */ }
+  const t = () => STRINGS[lang];
+  /* the photo viewer's info labels live in the fragments' scripts, which ask the page for a translation */
+  window.photinaViewerLabel = label => t().viewer[label] || label;
+  const applyLanguage = () => {
+    document.documentElement.lang = lang;
+    document.title = document.getElementById('photina-title').textContent = t().title;
+  };
+  applyLanguage();
+
   const root = document.getElementById('photina-albums');
   if (photinaAlbums.length === 0) {
-    root.innerHTML = '<div class="empty-gallery"><div class="empty-gallery-icon">📁</div><p>No albums are available yet.</p></div>';
+    root.innerHTML = '<div class="empty-gallery"><div class="empty-gallery-icon">📁</div><p></p></div>';
+    root.querySelector('p').textContent = t().empty;
     return;
   }
 
   /* ---------- helpers ---------- */
   const h = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const button = (cls, text, onClick) => { const b = h('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const countText = n => [n.albums && plural(n.albums, 'album', 'albums'), n.photos && plural(n.photos, 'photo', 'photos')].filter(Boolean).join(', ');
+  const countText = n => [n.albums && t().album(n.albums), n.photos && t().photo(n.photos)].filter(Boolean).join(', ');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* Same rules as gallery_find_child_albums: the first complete date wins; a bare year counts too. */
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const parse = title => {
     let m = title.match(/^(\d{4})[-_](\d{1,2})[-_](\d{1,2})(?:[-,](\d{1,2}))?(?=\D|$)\s*(?:-\s*)?(.*)$/);
     if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) {
       const day = m[4] ? `${+m[3]}–${+m[4]}` : `${+m[3]}`;
-      return {year: m[1], when: `${day} ${MONTHS[+m[2] - 1]}`, name: m[5] || ''};
+      return {year: m[1], when: `${day} ${t().months[+m[2] - 1]}`, name: m[5] || ''};
     }
     m = title.match(/^(\d{4})(?:\D|$)\s*(?:-\s*)?(.*)$/);
     if (m) return {year: m[1], when: '', name: m[2] || m[1]};
@@ -130,7 +170,7 @@ const photinaAlbums = [__ALBUM_LIST__];
     if (!hits.length) return null;
     const first = hits.sort((a, b) => a.at - b.at)[0];
     const next = hits.find(h => h.at >= first.end && h.y === first.y && h.m === first.m && h.d > first.d);
-    return {year: first.y, when: next ? `${first.d}–${next.d} ${MONTHS[first.m - 1]}` : `${first.d} ${MONTHS[first.m - 1]}`};
+    return {year: first.y, when: next ? `${first.d}–${next.d} ${t().months[first.m - 1]}` : `${first.d} ${t().months[first.m - 1]}`};
   };
   const dated = node => {
     const p = parse(node.title);
@@ -202,7 +242,7 @@ const photinaAlbums = [__ALBUM_LIST__];
     const byYear = list => [...new Set(list.map(i => i.year))].forEach(y => section(y, 'year-t', list.filter(i => i.year === y)));
     byYear(withYear);
     byYear(found); /* dates found inside names: after the dated albums, in the generator's order */
-    if (plain.length) section('Undated', 'year-t undated', plain);
+    if (plain.length) section(t().undated, 'year-t undated', plain);
     return wrap;
   };
 
@@ -233,20 +273,20 @@ const photinaAlbums = [__ALBUM_LIST__];
       head.append(cover(node), text);
       const byDate = lvl > 0 && !!node.year && !node.found, pager = h('div', 'pager');
       const step = (label, to) => { const b = button('', label, () => show(order[to], {notify: true, scroll: true})); b.disabled = !order[to]; return b; };
-      pager.append(step(byDate ? 'Newer' : 'Previous', index - 1), step(byDate ? 'Older' : 'Next', index + 1));
+      pager.append(step(byDate ? t().newer : t().previous, index - 1), step(byDate ? t().older : t().next, index + 1));
       const close = () => { hide(true); rec.tile.focus({preventScroll: true}); };
-      head.append(pager, button('xbtn', 'Close', close));
+      head.append(pager, button('xbtn', t().close, close));
       /* the cover and title also close the panel; the buttons keep their own actions */
-      head.title = 'Click to close';
+      head.title = t().clickClose;
       head.addEventListener('click', e => { if (!e.target.closest('button')) close(); });
-      const status = h('p', 'status', 'Loading…'); status.setAttribute('role', 'status');
+      const status = h('p', 'status', t().loading); status.setAttribute('role', 'status');
       panel.append(head, status);
       rec.tile.after(panel); rec.tile.classList.add('is-open'); rec.tile.setAttribute('aria-expanded', 'true');
       rec.panel = panel; cur = rec;
       rec.ready = loadBody(node, lvl + 1, path).then(({body, ctl, start}) => {
         if (rec.panel !== panel) return null;
         status.replaceWith(body); start(); return ctl;
-      }).catch(() => { if (rec.panel === panel) status.textContent = 'Unable to load this album.'; return null; });
+      }).catch(() => { if (rec.panel === panel) status.textContent = t().failed; return null; });
       if (notify) writePath(path);
       requestAnimationFrame(() => {
         const top = panel.getBoundingClientRect().top;
@@ -277,10 +317,16 @@ const photinaAlbums = [__ALBUM_LIST__];
 
   /* ---------- page: search, letter jump, top-level tiles ---------- */
   const bar = h('div', 'tb');
-  const find = h('input', 'find'); find.type = 'search'; find.placeholder = 'Find an album'; find.autocomplete = 'off'; find.setAttribute('aria-label', 'Find an album');
-  const letters = h('div', 'letters'); letters.setAttribute('aria-label', 'Jump to letter');
+  const find = h('input', 'find'); find.type = 'search'; find.autocomplete = 'off';
+  const letters = h('div', 'letters');
   const total = h('span', 'total');
-  bar.append(find, letters, total);
+  const switcher = h('span', 'lang'); switcher.setAttribute('role', 'group');
+  const langButtons = {};
+  for (const [code, label] of [['bg', 'БГ'], ['en', 'EN']]) {
+    const b = button('', label, () => setLanguage(code)); b.lang = code; langButtons[code] = b; switcher.append(b);
+  }
+  const end = h('div', 'tb-end'); end.append(total, switcher);
+  bar.append(find, letters, end);
   const host = h('div'); root.append(bar, host);
 
   let query = '', topCtl = null, token = 0;
@@ -301,8 +347,10 @@ const photinaAlbums = [__ALBUM_LIST__];
   const draw = scroll => {
     const list = visible();
     host.replaceChildren(); letters.replaceChildren();
-    total.textContent = query.trim() ? `${list.length} of ${albums.length}` : plural(albums.length, 'album', 'albums');
-    if (!list.length) { topCtl = null; host.append(h('p', 'status', 'No album matches that name.')); return; }
+    total.textContent = query.trim() ? t().of(list.length, albums.length) : t().album(albums.length);
+    find.placeholder = t().find; find.setAttribute('aria-label', t().find); letters.setAttribute('aria-label', t().jump); switcher.setAttribute('aria-label', t().language);
+    for (const code in langButtons) langButtons[code].setAttribute('aria-pressed', String(code === lang));
+    if (!list.length) { topCtl = null; host.append(h('p', 'status', t().noMatch)); return; }
     topCtl = controller(0, []);
     host.append(topCtl.grid(list));
     let last = '';
@@ -312,7 +360,17 @@ const photinaAlbums = [__ALBUM_LIST__];
       last = letter;
       letters.append(button('', letter, () => host.querySelector(`.grid > .tile[data-title="${CSS.escape(a.title)}"]`)?.scrollIntoView({block: 'start'})));
     });
-    applyPath(scroll);
+    return applyPath(scroll);
+  };
+  /* Switching rebuilds the page text and reopens the open albums from the address bar, keeping the scroll position. */
+  const setLanguage = async code => {
+    if (code === lang) return;
+    lang = code;
+    try { localStorage.setItem(STORE, lang); } catch (e) { /* not remembered */ }
+    applyLanguage();
+    const y = scrollY;
+    await draw(false);
+    scrollTo(0, y);
   };
   find.addEventListener('input', () => { query = find.value; draw(false); });
   window.addEventListener('hashchange', () => applyPath(true));

@@ -106,8 +106,11 @@ serving.
   `<details>` (Firefox grid quirk). Details in docs/gallery.md.
 - Fragments hold hidden `.album-child` records with counts, not markup to
   display; bump `gallery_fragment_version` when that markup or the NanoGallery
-  options change. It is 15 now; never lower it.
+  options change. It is 16 now; never lower it.
 - Run NanoGallery with `locationHash:false`; the page owns the URL hash.
+- UI text is localized (Bulgarian default, English) through the `STRINGS`
+  dictionary in `templates/index.html.template`; add new user-visible text to
+  both languages. Album names are never translated.
 
 ## Code conventions
 

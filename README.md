@@ -223,7 +223,8 @@ thumbnails.
 
 ## Gallery behaviour
 
-The gallery starts with a grid of album covers. Select a cover to open that
+The gallery is in Bulgarian by default; the `БГ | EN` switch in the top bar
+changes the interface language and is remembered in the browser. It starts with a grid of album covers. Select a cover to open that
 album as a panel under its row; nested folders appear as covers inside the
 panel (grouped by year when their names start with a date). Previous and Next
 in the panel header move between neighbouring albums, the address bar follows

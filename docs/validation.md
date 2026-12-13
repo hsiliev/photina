@@ -52,6 +52,11 @@ gallery inside a panel loads and does not blank the hash; search and the
 letter strip work; at 390px the bar does not overlap tiles and only the
 innermost panel header is pinned.
 
+Language check: a first visit shows Bulgarian (`<html lang=bg>`); `EN` switches
+all text (title, search, counts and plurals, month names, panel buttons, loading
+and error messages) without closing the open album or losing the scroll
+position, and the choice survives a reload.
+
 Responsive layout validation should open a three-level album with portrait
 and landscape photos at 320px, 390px, 768px, and 1280px viewport widths.
 Check multiple thumbnail columns for cascading/grid layouts, all media being

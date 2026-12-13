@@ -134,6 +134,22 @@ load test_helper
   grep -qF -- 'data-photos="2" data-title="Kid"' "$output_dir/albums/Parent.html"
 }
 
+@test "fragment photo info labels go through the page's translation hook" {
+  albums="$test_root/albums"
+  output_dir="$test_root/output"
+  thumbs="$test_root/thumbnails"
+  metadata="$test_root/metadata"
+  mkdir -p -- "$albums/Album" "$thumbs" "$metadata"
+  printf image >"$albums/Album/photo.jpg"
+
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$output_dir" "$thumbs" "$metadata" 250 cascading
+  [ "$status" -eq 0 ]
+
+  grep -qF -- 'window.photinaViewerLabel' "$output_dir/albums/Album.html"
+  grep -qF -- 'tr("Location")' "$output_dir/albums/Album.html"
+  grep -qF -- "<!-- photina-fragment-version: $gallery_fragment_version -->" "$output_dir/albums/Album.html"
+}
+
 @test "adding a media file updates manifest and regenerates gallery fragment" {
   albums="$test_root/albums"
   output_dir="$test_root/output"

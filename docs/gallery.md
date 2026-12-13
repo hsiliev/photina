@@ -127,6 +127,25 @@ fallbacks, like the existing NanoGallery CDN assets).
 Responsive options are documented at
 https://nanogallery2.nanostudio.org/documentation.html#ngy2_gallery_thumbnails_resp.
 
+## Language
+
+The page is Bulgarian by default and can be switched to English with the
+`БГ | EN` control at the right end of the pinned bar (amber = active,
+`aria-pressed`). The choice is stored in `localStorage` (`photina-language`,
+only `en` is stored as non-default) and sets `<html lang>` and the page title;
+there is no browser-language detection. All strings live in the `STRINGS`
+dictionary in `templates/index.html.template`: page text, Bulgarian plural
+forms (1 албум / 2 албума, 1 снимка / 5 снимки), short month names for tile
+dates, and the photo viewer's info labels (Camera, Lens, Flash, Focal length,
+Aperture, Exposure, ISO, Date, Location). Album names come from folder names
+and are never translated. Switching rebuilds the page text and reopens the
+open albums from the address bar (cached fragments, scroll position restored);
+generated fragments do not change. The fragments' viewer script calls
+`window.photinaViewerLabel(label)`, defined by the page, and falls back to the
+English label if it is missing. NanoGallery's own button tooltips are not
+translated. To add a language, add an entry to `STRINGS` and a button to the
+switcher.
+
 ## Progressive publication
 
 `generate_gallery()` writes a valid empty index skeleton before scanning all
@@ -144,7 +163,7 @@ published child link may briefly return 404 until that fragment is generated.
 Each fragment begins with internal comments like:
 
 ```html
-<!-- photina-fragment-version: 15 -->
+<!-- photina-fragment-version: 16 -->
 <!-- photina-media-manifest: CHECKSUM:SIZE -->
 <!-- photina-children: CHECKSUM:SIZE -->
 ```
@@ -153,7 +172,7 @@ Each fragment begins with internal comments like:
 when fragment structure, lazy-loading markup, or viewer image URLs change. Never
 lower it: fragments from an older version would look current (version 12
 fragments referenced the removed `_medium.webp`, breaking the viewer; the
-version is now 15). Fragments are reused
+version is now 16). Fragments are reused
 only when the version matches, the manifest checksum matches the current
 `md5sums.txt`, and the `photina-children` checksum (of the visible immediate
 child album names plus their album and photo counts,
