@@ -83,6 +83,11 @@ media, `{"title","thumbnail","albums","photos":0,"children":[…]}` for parents
 tiles (cyanotype palette; Literata and Onest from Google Fonts with system
 fallbacks, like the existing NanoGallery CDN assets).
 
+- **Full width.** The page fills the screen (no max-width). Side margins are
+  `--edge` (`clamp(1rem, 2.5vw, 3rem)`) and the minimum tile width is `--tile`
+  (`clamp(11rem, 9vw, 15rem)`; tiles inside a panel use 0.86 of it), so
+  tiles grow a little on very wide screens instead of making rows of many tiny
+  ones. Below 900px the page padding drops to 1rem.
 - **Order is never changed on the client.** Tiles keep generator order. The
   letter strip only labels runs of equal first letters; the search box matches
   top-level titles and their sub-album titles.

@@ -9,14 +9,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/css/nanogallery2.min.css">
   <style>
     :root{--table:#12314a;--deep:#0c2236;--line:#2c5272;--print:#f2f5f4;--ink:#0c2236;--fog:#9fb4c2;--mute:#4d6578;--amber:#f0b84a;
-      --head:4.25rem;--tb:3.75rem;--serif:"Literata",Georgia,serif;--sans:"Onest",system-ui,sans-serif}
+      --head:4.25rem;--tb:3.75rem;--tile:clamp(11rem,9vw,15rem);--edge:clamp(1rem,2.5vw,3rem);--serif:"Literata",Georgia,serif;--sans:"Onest",system-ui,sans-serif}
     *{box-sizing:border-box}
     html{scrollbar-gutter:stable}
     body{margin:0;background:var(--table);color:var(--print);font:400 1rem/1.5 var(--sans)}
     button{font:inherit;color:inherit}
     :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     h1,h3{margin:0}
-    main{max-width:1400px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+    main{padding:2.5rem var(--edge) 5rem}
     h1{padding:1rem 0 1.25rem;font:600 clamp(2.25rem,5vw,3.75rem)/1 var(--serif);font-variation-settings:"opsz" 72;letter-spacing:-.02em}
 
     /* pinned bar: search, letter jump, count */
@@ -35,7 +35,7 @@
     .lang button:hover:not([aria-pressed=true]){color:var(--print)}
 
     /* album tiles */
-    .grid{display:grid;gap:1.25rem 1rem;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));grid-auto-flow:row dense}
+    .grid{display:grid;gap:1.25rem 1rem;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));grid-auto-flow:row dense}
     .tile{display:flex;flex-direction:column;height:100%;padding:.5rem .5rem .75rem;text-align:left;color:var(--ink);background:var(--print);border:0;border-radius:2px;cursor:pointer;scroll-margin-top:calc(var(--tb) + 1rem)}
     .tile:hover{transform:translateY(-3px)}
     .tile.is-open{outline:3px solid var(--amber);outline-offset:2px}
@@ -55,7 +55,7 @@
     /* the open album: a panel under the tile's row */
     .panel{grid-column:1/-1;scroll-margin-top:calc(var(--tb) + var(--lvl,0)*var(--head));background:var(--deep);border-left:4px solid var(--amber);border-radius:0 2px 2px 0}
     .panel .panel{background:var(--table)}
-    .panel .grid,.year .grid{grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:1rem .875rem}
+    .panel .grid,.year .grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--tile) * .86),1fr));gap:1rem .875rem}
     .p-head{position:sticky;top:calc(var(--tb) + var(--lvl,0)*var(--head));z-index:10;height:var(--head);display:flex;align-items:center;gap:1rem;padding:0 1rem 0 .5rem;background:inherit;box-shadow:0 8px 12px -8px #000a}
     .p-head{cursor:pointer}
     .p-head .cover{width:3.5rem;flex:none}
