@@ -100,8 +100,15 @@ fallbacks, like the existing NanoGallery CDN assets).
   the innermost header stays pinned.
 - **Sub-album grouping.** Sub-album titles are parsed client-side with the same
   rules as `gallery_find_child_albums` (first complete date; bare year; month
-  1-12, day 1-31) to show a year heading per run, an `Undated` block last, or a
-  flat grid when every dated name is a plain year. A name that does not start
+  1-12, day 1-31; dots also work as separators) to show a year heading per
+  run. The tile date additionally reads, after the start date: `-26` (20-26),
+  `,23,24` / `, 16 & 17` / `&14` (day lists), `-06.06` or `-09.01` (end as
+  day.month or month.day, whichever falls after the start), `-10_03` and
+  `-0503` (end as month and day), and an end day before the start day
+  (`30-07`) runs into the next month; `2010-09`, `2014_05 - X` and `2017.2` show
+  the month. These only affect the label: the generator's order uses the start
+  date alone. Sub-albums are shown as a year heading per run, an `Undated`
+  block last, or a flat grid when every dated name is a plain year. A name that does not start
   with a date but contains one (`Wien & Budapest 20.05.2005 - 25.05.2005`,
   `Trip 2019-07-04`; day/month/year or year-month-day) shows that date on its
   tile and sits in year sections placed after the generator-dated ones, in

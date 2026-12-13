@@ -8,6 +8,15 @@ commands, architectural behavior, invariants, performance decisions,
 compatibility requirements, and validation steps. Keep the documents
 consistent with the actual implementation before completing the task.
 
+## Production server
+
+The albums (`/mnt/gallery/albums`), generated data and the live galleries are
+on the **production server**, reached with `ssh root@<server>`; the address is
+not stored in this repository (ask the user). Treat it as production: only run
+read-only commands there (for example listing folder names) unless the user
+explicitly asks for a change, never write to or delete anything under
+`/mnt/gallery`, and do not copy album contents off the machine.
+
 ## Documentation index
 
 - [docs/commands.md](docs/commands.md): every command's behavior, and the

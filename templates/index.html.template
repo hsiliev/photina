@@ -150,12 +150,49 @@ const photinaAlbums = [__ALBUM_LIST__];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* Same rules as gallery_find_child_albums: the first complete date wins; a bare year counts too. */
-  const parse = title => {
-    let m = title.match(/^(\d{4})[-_](\d{1,2})[-_](\d{1,2})(?:[-,](\d{1,2}))?(?=\D|$)\s*(?:-\s*)?(.*)$/);
-    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) {
-      const day = m[4] ? `${+m[3]}–${+m[4]}` : `${+m[3]}`;
-      return {year: m[1], when: `${day} ${t().months[+m[2] - 1]}`, name: m[5] || ''};
+  /* Dates at the start of a name, as written in the albums (only the start date decides the generator's order):
+       2007_06_30,01   2006_08_15,16,17   2006_12_15, 16 & 17    days; an end day before the start runs into the next month
+       2005_08_21-22                                              days
+       2010_05_29-06.06   2009_08.27-09.01                        end as day.month or month.day, whichever follows the start
+       2010_09_30-10_03   2024-04-30-0503                         end as month_day or MMDD
+       2008.11.12                                                 dots work as separators
+       2010-09   2014_05 - USA   2017.2                           year and month
+     Anything else starting with a year is just that year. */
+  const range = (d1, m1, d2, m2) => {
+    const months = t().months;
+    if (!d2) return `${d1} ${months[m1 - 1]}`;
+    if (!m2) m2 = d2 < d1 ? m1 % 12 + 1 : m1;
+    return m2 === m1 ? `${d1}–${d2} ${months[m1 - 1]}` : `${d1} ${months[m1 - 1]} – ${d2} ${months[m2 - 1]}`;
+  };
+  const validDay = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  const DAY = 864e5;
+  /* the end of a date range written right after the start date: {d, m, used} (m 0 = same or next month) */
+  const rangeEnd = (rest, y, m1, d1) => {
+    let r = /^-(\d{2})(\d{2})(?!\d)/.exec(rest);
+    if (r && validDay(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
+    r = /^-(\d{1,2})_(\d{1,2})(?!\d)/.exec(rest);
+    if (r && validDay(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
+    r = /^-(\d{1,2})\.(\d{1,2})(?!\d)/.exec(rest);
+    if (r) {
+      const start = Date.UTC(y, m1 - 1, d1), after = (m, d) => validDay(m, d) && Date.UTC(y, m - 1, d) >= start && Date.UTC(y, m - 1, d) - start <= 92 * DAY;
+      if (after(+r[2], +r[1])) return {m: +r[2], d: +r[1], used: r[0].length};
+      if (after(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
     }
+    r = /^(?:\s*[,&]\s*\d{1,2}(?!\d))+/.exec(rest);
+    if (r) return {m: 0, d: +r[0].match(/\d+/g).pop(), used: r[0].length};
+    r = /^-(\d{1,2})(?!\d)/.exec(rest);
+    if (r) return {m: 0, d: +r[1], used: r[0].length};
+    return {m: 0, d: 0, used: 0};
+  };
+  const cleanName = s => s.replace(/^\s*(?:-+\s*)?/, '');
+  const parse = title => {
+    let m = /^(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})(?!\d)/.exec(title);
+    if (m && validDay(+m[2], +m[3])) {
+      const rest = title.slice(m[0].length), end = rangeEnd(rest, +m[1], +m[2], +m[3]);
+      return {year: m[1], when: range(+m[3], +m[2], end.d, end.m), name: cleanName(rest.slice(end.used))};
+    }
+    m = /^(\d{4})[-_.](\d{1,2})(?!\d)/.exec(title);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return {year: m[1], when: t().months[+m[2] - 1], name: cleanName(title.slice(m[0].length))};
     m = title.match(/^(\d{4})(?:\D|$)\s*(?:-\s*)?(.*)$/);
     if (m) return {year: m[1], when: '', name: m[2] || m[1]};
     return {year: null, when: '', name: title};
