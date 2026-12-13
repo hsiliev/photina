@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Photo gallery</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Onest:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/css/nanogallery2.min.css">
   <style>
     :root{--table:#12314a;--deep:#0c2236;--line:#2c5272;--print:#f2f5f4;--ink:#0c2236;--fog:#9fb4c2;--mute:#4d6578;--amber:#f0b84a;
@@ -52,6 +51,7 @@
     .panel .panel{background:var(--table)}
     .panel .grid,.year .grid{grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:1rem .875rem}
     .p-head{position:sticky;top:calc(var(--tb) + var(--lvl,0)*var(--head));z-index:10;height:var(--head);display:flex;align-items:center;gap:1rem;padding:0 1rem 0 .5rem;background:inherit;box-shadow:0 8px 12px -8px #000a}
+    .p-head{cursor:pointer}
     .p-head .cover{width:3.5rem;flex:none}
     .p-head .t{flex:1;min-width:0}
     .p-head h3{font:600 1.25rem/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,22 +120,46 @@ const photinaAlbums = [__ALBUM_LIST__];
     if (m) return {year: m[1], when: '', name: m[2] || m[1]};
     return {year: null, when: '', name: title};
   };
-  const dated = node => { const p = parse(node.title); return {...node, ...p, name: p.name || p.year || node.title}; };
+  /* A date written elsewhere in the name, such as "Wien 20.05.2005 - 25.05.2005" or "Trip 2019-07-04".
+     It only labels the album: the generator still orders it with the names that do not start with a date. */
+  const findDate = title => {
+    const valid = (d, m) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31;
+    const hits = [];
+    for (const m of title.matchAll(/(?<!\d)(\d{1,2})[.\-_\/](\d{1,2})[.\-_\/](\d{4})(?!\d)/g)) if (valid(m[1], m[2])) hits.push({at: m.index, d: +m[1], m: +m[2], y: m[3], end: m.index + m[0].length});
+    for (const m of title.matchAll(/(?<!\d)(\d{4})[.\-_\/](\d{1,2})[.\-_\/](\d{1,2})(?!\d)/g)) if (valid(m[3], m[2])) hits.push({at: m.index, d: +m[3], m: +m[2], y: m[1], end: m.index + m[0].length});
+    if (!hits.length) return null;
+    const first = hits.sort((a, b) => a.at - b.at)[0];
+    const next = hits.find(h => h.at >= first.end && h.y === first.y && h.m === first.m && h.d > first.d);
+    return {year: first.y, when: next ? `${first.d}–${next.d} ${MONTHS[first.m - 1]}` : `${first.d} ${MONTHS[first.m - 1]}`};
+  };
+  const dated = node => {
+    const p = parse(node.title);
+    if (p.year) return {...node, ...p, name: p.name || p.year || node.title};
+    const found = findDate(node.title);
+    return found ? {...node, ...found, name: node.title, found: true} : {...node, ...p, name: node.title};
+  };
   const fullDate = n => n.when ? `${n.when} ${n.year}` : (n.year || '');
 
   /* ---------- album data ---------- */
   const fromIndex = a => ({title: a.title, thumb: a.thumbnail || '', url: a.url, albums: a.albums || 0, photos: a.photos || 0, kids: a.children?.map(fromIndex)});
   const albums = photinaAlbums.map(fromIndex);
 
+  /* Fetched fragments are kept (Previous/Next is instant), at most 20 most recently used ones. */
+  const FRAGMENT_LIMIT = 20;
   const fragments = new Map();
   const fetchFragment = url => {
-    if (!fragments.has(url)) {
-      fragments.set(url, fetch(url).then(r => {
-        if (!r.ok) throw new Error(`Unable to load ${url}: ${r.status}`);
-        return r.text();
-      }).catch(error => { fragments.delete(url); throw error; }));
+    if (fragments.has(url)) {
+      const cached = fragments.get(url);
+      fragments.delete(url); fragments.set(url, cached);
+      return cached;
     }
-    return fragments.get(url);
+    const request = fetch(url).then(r => {
+      if (!r.ok) throw new Error(`Unable to load ${url}: ${r.status}`);
+      return r.text();
+    }).catch(error => { fragments.delete(url); throw error; });
+    fragments.set(url, request);
+    if (fragments.size > FRAGMENT_LIMIT) fragments.delete(fragments.keys().next().value);
+    return request;
   };
   /* A fragment holds hidden child-album records, then the photo gallery markup and its script. */
   const parseFragment = text => {
@@ -167,11 +191,17 @@ const photinaAlbums = [__ALBUM_LIST__];
   /* One block per year in the order the generator already gave; flat when the names are plain years. */
   const kidsView = (nodes, makeGrid, lvl) => {
     const items = nodes.map(dated);
-    const withYear = items.filter(i => i.year), plain = items.filter(i => !i.year);
-    if (!withYear.length || withYear.every(i => !i.when && /^\d{4}$/.test(i.title.trim()))) return makeGrid(items);
+    const withYear = items.filter(i => i.year && !i.found), found = items.filter(i => i.found), plain = items.filter(i => !i.year);
+    /* mostly undated names (countries, people, ...): no year headings; dated tiles keep their full date */
+    if (plain.length > withYear.length + found.length) {
+      return makeGrid(items.map(i => i.year && i.when ? {...i, when: fullDate(i)} : i));
+    }
+    if (!found.length && (!withYear.length || withYear.every(i => !i.when && /^\d{4}$/.test(i.title.trim())))) return makeGrid(items);
     const wrap = h('div', 'years'); wrap.style.setProperty('--lvl', lvl);
     const section = (label, cls, list) => { const s = h('section', 'year'); s.append(h('h3', cls, label), makeGrid(list)); wrap.append(s); };
-    [...new Set(withYear.map(i => i.year))].forEach(y => section(y, 'year-t', withYear.filter(i => i.year === y)));
+    const byYear = list => [...new Set(list.map(i => i.year))].forEach(y => section(y, 'year-t', list.filter(i => i.year === y)));
+    byYear(withYear);
+    byYear(found); /* dates found inside names: after the dated albums, in the generator's order */
     if (plain.length) section('Undated', 'year-t undated', plain);
     return wrap;
   };
@@ -201,10 +231,14 @@ const photinaAlbums = [__ALBUM_LIST__];
       const head = h('div', 'p-head'), text = h('div', 't');
       text.append(h('h3', '', node.name || node.title), h('p', '', [fullDate(node), countText(node)].filter(Boolean).join(', ')));
       head.append(cover(node), text);
-      const byDate = lvl > 0 && !!node.year, pager = h('div', 'pager');
+      const byDate = lvl > 0 && !!node.year && !node.found, pager = h('div', 'pager');
       const step = (label, to) => { const b = button('', label, () => show(order[to], {notify: true, scroll: true})); b.disabled = !order[to]; return b; };
       pager.append(step(byDate ? 'Newer' : 'Previous', index - 1), step(byDate ? 'Older' : 'Next', index + 1));
-      head.append(pager, button('xbtn', 'Close', () => { hide(true); rec.tile.focus({preventScroll: true}); }));
+      const close = () => { hide(true); rec.tile.focus({preventScroll: true}); };
+      head.append(pager, button('xbtn', 'Close', close));
+      /* the cover and title also close the panel; the buttons keep their own actions */
+      head.title = 'Click to close';
+      head.addEventListener('click', e => { if (!e.target.closest('button')) close(); });
       const status = h('p', 'status', 'Loading…'); status.setAttribute('role', 'status');
       panel.append(head, status);
       rec.tile.after(panel); rec.tile.classList.add('is-open'); rec.tile.setAttribute('aria-expanded', 'true');

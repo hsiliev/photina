@@ -94,12 +94,22 @@ fallbacks, like the existing NanoGallery CDN assets).
   pattern recursively.
 - **Panel header** (`.p-head`, sticky under the pinned bar, stacked by `--lvl`
   up to 2): cover, name, date, counts, Previous/Next (Newer/Older for dated
-  sub-albums) that switch albums without closing, and Close. On phones only
+  sub-albums) that switch albums without closing, and Close. Clicking the
+  cover or title area of the header also closes the panel (the buttons keep
+  their own actions). On phones only
   the innermost header stays pinned.
 - **Sub-album grouping.** Sub-album titles are parsed client-side with the same
   rules as `gallery_find_child_albums` (first complete date; bare year; month
   1-12, day 1-31) to show a year heading per run, an `Undated` block last, or a
-  flat grid when every dated name is a plain year. Grouping follows the
+  flat grid when every dated name is a plain year. A name that does not start
+  with a date but contains one (`Wien & Budapest 20.05.2005 - 25.05.2005`,
+  `Trip 2019-07-04`; day/month/year or year-month-day) shows that date on its
+  tile and sits in year sections placed after the generator-dated ones, in
+  generator order. It is not re-sorted, and Newer/Older stays off for it.
+  When more sub-albums have no date than have one (for example `Държави`:
+  countries plus two trips), the level is a flat grid with no year headings and
+  each dated tile shows its full date including the year; years are still
+  grouped one level down. Grouping follows the
   generator's order; it never re-sorts.
 - **Routing.** The open path is in the address bar as `#/Album/Sub-album`
   (`encodeURIComponent` per segment), so Back, reloads, and links work.

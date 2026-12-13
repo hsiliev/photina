@@ -5,8 +5,8 @@
 
 gallery_render_album() {
   local album_dir=$1 album_rel=$2 thumbs_dir=$3 metadata_dir=$4 output_dir=$5 thumbnail_size=$6 thumbnail_display_mode=$7
-  local source child child_name gallery_id item_index thumbnail_width thumbnail_height
-  local child_preview_url child_url child_albums child_photos manifest_checksum
+  local source i gallery_id item_index thumbnail_width thumbnail_height
+  local child_url manifest_checksum
   local -a sources=()
 
   printf '<!-- photina-fragment-version: %s -->\n' "$gallery_fragment_version"
@@ -15,7 +15,8 @@ gallery_render_album() {
   else
     printf '<!-- photina-media-manifest: missing -->\n'
   fi
-  printf '<!-- photina-children: %s -->\n' "$(gallery_children_signature "$album_dir" "$album_rel")"
+  gallery_collect_children "$album_dir" "$album_rel" "$thumbs_dir"
+  printf '<!-- photina-children: %s -->\n' "$(gallery_children_signature)"
 
   # NanoGallery's XS (<480px) and SM (<992px) sizes follow the viewport.
   # Cap mobile sizes without enlarging thumbnails configured smaller than these.
@@ -34,17 +35,13 @@ gallery_render_album() {
 
   gallery_print_template album-start.html
 
-  while IFS= read -r -d '' child; do
-    child_name=${child%/}; child_name=${child_name##*/}
-    gallery_album_is_visible "$album_rel/$child_name" || continue
-    child_preview_url=$(gallery_nested_album_preview_url "$child" "$album_rel/$child_name" "$thumbs_dir")
-    child_preview_url=$(gallery_html_escape "$child_preview_url")
-    child_url="$gallery_output_url_prefix/albums/$(gallery_url_escape_path "$album_rel/$child_name").html"
-    gallery_count_child_albums_to child_albums "$child" "$album_rel/$child_name"
-    gallery_count_media_to child_photos "$child" "$album_rel/$child_name"
-    gallery_print_template album-child.html "$child_url" "$child_preview_url" \
-      "$child_albums" "$child_photos" "$(gallery_html_escape "$child_name")"
-  done < <(gallery_find_child_albums "$album_dir")
+  for i in "${!gallery_child_names[@]}"; do
+    gallery_url_escape_path_to child_url "$album_rel/${gallery_child_names[i]}"
+    gallery_print_template album-child.html "$gallery_output_url_prefix/albums/$child_url.html" \
+      "$(gallery_html_escape "${gallery_child_previews[i]}")" \
+      "${gallery_child_albums[i]}" "${gallery_child_photos[i]}" \
+      "$(gallery_html_escape "${gallery_child_names[i]}")"
+  done
 
   if ((${#sources[@]})); then
     gallery_id=$(printf '%s' "$album_rel" | cksum | awk '{print "gallery-" $1 "-" $2}')
