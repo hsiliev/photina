@@ -88,9 +88,16 @@ fallbacks, like the existing NanoGallery CDN assets).
   (`clamp(11rem, 9vw, 15rem)`; tiles inside a panel use 0.86 of it), so
   tiles grow a little on very wide screens instead of making rows of many tiny
   ones. Below 900px the page padding drops to 1rem.
-- **Order is never changed on the client.** Tiles keep generator order. The
-  letter strip only labels runs of equal first letters; the search box matches
-  top-level titles and their sub-album titles.
+- **Order is never changed on the client.** Tiles keep generator order; the
+  letter strip only labels runs of equal first letters.
+- **Search covers every depth.** Each index item carries `"paths"`: every
+  visible descendant album path relative to it (`gallery_descendant_paths_json`,
+  one `find` per top-level album, filtered by `gallery_album_is_visible` so the
+  guest index never contains names guests may not see). Typing replaces the grid
+  with a list of albums whose *own* name contains the text (case-insensitive),
+  each with its parent path above it and the total as "N резултата". Clicking a
+  result clears the search and opens that album through the normal `#/A/B/C`
+  routing, however deep it is.
 - **Panel under the row.** Clicking a tile opens that album as a full-row panel
   inserted as the tile's *next sibling* (`.tile.is-open` + `.panel`). The panel
   cannot live inside a `<details>`: Firefox wraps `<details>` content in an

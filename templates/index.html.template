@@ -72,6 +72,11 @@
     .p-body{padding:1.25rem 1rem 1.5rem}
     .p-body>.grid,.p-body>.years{margin-bottom:1.5rem}
     .status{margin:0;padding:1.5rem 0;color:var(--fog)}
+    .results{list-style:none;margin:1.25rem 0 0;padding:0;display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))}
+    .results a{display:block;padding:.65rem .9rem;color:var(--ink);background:var(--print);border-radius:2px;text-decoration:none;overflow-wrap:anywhere}
+    .results a:hover,.results a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+    .results .via{display:block;font-size:.8125rem;color:var(--mute)}
+    .results .leaf{font:600 1.0625rem/1.3 var(--serif)}
 
     .photina-gallery{content-visibility:auto;contain-intrinsic-size:0 900px}
     .empty-gallery{text-align:center;margin:5rem auto;color:var(--fog)}.empty-gallery-icon{font-size:4rem}
@@ -110,7 +115,7 @@ const photinaAlbums = [__ALBUM_LIST__];
       empty: 'Все още няма албуми.',
       months: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
       album: n => n === 1 ? '1 албум' : `${n} албума`, photo: n => n === 1 ? '1 снимка' : `${n} снимки`,
-      of: (a, b) => `${a} от ${b}`,
+      results: n => n === 1 ? '1 резултат' : `${n} резултата`,
       viewer: {Camera: 'Фотоапарат', Lens: 'Обектив', Flash: 'Светкавица', 'Focal length': 'Фокусно разстояние', Aperture: 'Бленда', Exposure: 'Експозиция', ISO: 'ISO', Date: 'Дата', Location: 'Местоположение'}
     },
     en: {
@@ -120,7 +125,7 @@ const photinaAlbums = [__ALBUM_LIST__];
       empty: 'No albums are available yet.',
       months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
       album: n => n === 1 ? '1 album' : `${n} albums`, photo: n => n === 1 ? '1 photo' : `${n} photos`,
-      of: (a, b) => `${a} of ${b}`,
+      results: n => n === 1 ? '1 result' : `${n} results`,
       viewer: {}
     }
   };
@@ -218,7 +223,7 @@ const photinaAlbums = [__ALBUM_LIST__];
   const fullDate = n => n.when ? `${n.when} ${n.year}` : (n.year || '');
 
   /* ---------- album data ---------- */
-  const fromIndex = a => ({title: a.title, thumb: a.thumbnail || '', url: a.url, albums: a.albums || 0, photos: a.photos || 0, kids: a.children?.map(fromIndex)});
+  const fromIndex = a => ({title: a.title, thumb: a.thumbnail || '', url: a.url, albums: a.albums || 0, photos: a.photos || 0, kids: a.children?.map(fromIndex), paths: a.paths || []});
   const albums = photinaAlbums.map(fromIndex);
 
   /* Fetched fragments are kept (Previous/Next is instant), at most 20 most recently used ones. */
@@ -367,9 +372,28 @@ const photinaAlbums = [__ALBUM_LIST__];
   const host = h('div'); root.append(bar, host);
 
   let query = '', topCtl = null, token = 0;
-  const visible = () => {
-    const q = query.trim().toLowerCase();
-    return albums.filter(a => !q || [a.title, ...(a.kids || []).map(k => k.title)].join('\n').toLowerCase().includes(q));
+  /* Every album at any depth whose own name contains the query, as a path of titles; generator order. */
+  const search = () => {
+    const q = query.trim().toLowerCase(), hits = [], has = s => s.toLowerCase().includes(q);
+    for (const a of albums) {
+      if (has(a.title)) hits.push([a.title]);
+      for (const p of a.paths) { const parts = p.split('/'); if (has(parts[parts.length - 1])) hits.push([a.title, ...parts]); }
+    }
+    return hits;
+  };
+  const showResults = hits => {
+    const list = h('ul', 'results');
+    for (const path of hits) {
+      const a = h('a'); a.href = '#/' + path.map(encodeURIComponent).join('/');
+      if (path.length > 1) a.append(h('span', 'via', path.slice(0, -1).join(' › ')));
+      a.append(h('span', 'leaf', path[path.length - 1]));
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        writePath(path); query = ''; find.value = ''; draw(true);
+      });
+      list.append(h('li')); list.lastChild.append(a);
+    }
+    host.append(list);
   };
   /* Open the albums named in the address bar, one level at a time. */
   const applyPath = async scroll => {
@@ -382,16 +406,22 @@ const photinaAlbums = [__ALBUM_LIST__];
     }
   };
   const draw = scroll => {
-    const list = visible();
+    const searching = query.trim() !== '';
     host.replaceChildren(); letters.replaceChildren();
-    total.textContent = query.trim() ? t().of(list.length, albums.length) : t().album(albums.length);
     find.placeholder = t().find; find.setAttribute('aria-label', t().find); letters.setAttribute('aria-label', t().jump); switcher.setAttribute('aria-label', t().language);
     for (const code in langButtons) langButtons[code].setAttribute('aria-pressed', String(code === lang));
-    if (!list.length) { topCtl = null; host.append(h('p', 'status', t().noMatch)); return; }
+    if (searching) {
+      const hits = search();
+      topCtl = null; token++;
+      total.textContent = t().results(hits.length);
+      if (hits.length) showResults(hits); else host.append(h('p', 'status', t().noMatch));
+      return;
+    }
+    total.textContent = t().album(albums.length);
     topCtl = controller(0, []);
-    host.append(topCtl.grid(list));
+    host.append(topCtl.grid(albums));
     let last = '';
-    list.forEach(a => {
+    albums.forEach(a => {
       const letter = a.title[0].toUpperCase();
       if (letter === last) return;
       last = letter;

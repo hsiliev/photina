@@ -114,6 +114,28 @@ load test_helper
   grep -qE -- '"title":"Leaf","thumbnail":"[^"]*","albums":0,"photos":1,"url":' "$output_dir/index.html"
 }
 
+@test "index carries every visible descendant album path for the page search" {
+  albums="$test_root/albums"
+  output_dir="$test_root/output"
+  thumbs="$test_root/thumbnails"
+  metadata="$test_root/metadata"
+  mkdir -p -- "$albums/Family/Mia/07. 2 years" "$albums/Family/Mia/08. Tricky \"quote\"" "$albums/Other/Hidden" "$thumbs" "$metadata"
+  printf a >"$albums/Family/Mia/07. 2 years/a.jpg"
+  printf b >"$albums/Other/Hidden/b.jpg"
+
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$output_dir" "$thumbs" "$metadata" 250 cascading
+  [ "$status" -eq 0 ]
+  grep -qF -- '"paths":["Mia","Mia/07. 2 years","Mia/08. Tricky \"quote\""]' "$output_dir/index.html"
+
+  # guest gallery: names that are not allowed must not leak into the index
+  guest_dir="$test_root/guest"
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$guest_dir" "$thumbs" "$metadata" 250 cascading "Family/Mia/07. 2 years"
+  [ "$status" -eq 0 ]
+  grep -qF -- '"paths":["Mia","Mia/07. 2 years"]' "$guest_dir/index.html"
+  ! grep -qF -- 'Tricky' "$guest_dir/index.html"
+  ! grep -qF -- 'Hidden' "$guest_dir/index.html"
+}
+
 @test "adding a photo to a child album regenerates the parent fragment with the new count" {
   albums="$test_root/albums"
   output_dir="$test_root/output"

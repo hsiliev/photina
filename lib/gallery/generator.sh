@@ -149,6 +149,21 @@ gallery_cleanup_stale_fragments() {
   find -P "$fragment_dir" -mindepth 1 -depth -type d -empty -print -delete
 }
 
+# JSON list body (without brackets) of every visible descendant album path of
+# ALBUM_DIR, relative to it ("Мая/07. 2 години"), for the page's search. The
+# visibility check keeps names hidden from guests out of the guest index.
+# Usage: gallery_descendant_paths_json ALBUM_DIR ALBUM_REL
+gallery_descendant_paths_json() {
+  local base=${1%/} album_rel=$2 path rel escaped out=''
+  while IFS= read -r -d '' path; do
+    rel=${path#"$base"/}
+    gallery_album_is_visible "$album_rel/$rel" || continue
+    gallery_js_escape_to escaped "$rel"
+    out+="${out:+,}\"$escaped\""
+  done < <(find -P "$base" -mindepth 1 -type d -print0 | LC_ALL=C sort -z)
+  printf '%s' "$out"
+}
+
 gallery_generate_parent_album() {
   local album_path=$1 album_name=$2 thumbs_dir=$3 metadata_dir=$4 output_dir=$5 fragment_dir=$6 index_template=$7
   local i child_urls='' preview_url
@@ -165,9 +180,9 @@ gallery_generate_parent_album() {
       "$(gallery_js_escape "$(gallery_url_escape_path "$album_name")")" \
       "$(gallery_js_escape "$(gallery_url_escape_path "${gallery_child_names[i]}")")")
   done
-  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":0,"children":[%s]}' \
+  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":0,"children":[%s],"paths":[%s]}' \
     "$(gallery_js_escape "$album_name")" "$(gallery_js_escape "$preview_url")" \
-    "${#gallery_child_names[@]}" "$child_urls")"
+    "${#gallery_child_names[@]}" "$child_urls" "$(gallery_descendant_paths_json "$album_path" "$album_name")")"
   gallery_write_index "$output_dir" "$index_template"
   gallery_write_nested_fragments "$album_path" "$album_name" "$thumbs_dir" "$metadata_dir" "$output_dir" "$fragment_dir"
 }
@@ -192,10 +207,11 @@ gallery_generate_leaf_album() {
   preview_url=$(gallery_nested_album_preview_url "$album_path" "$album_name" "$thumbs_dir")
   gallery_collect_children "$album_path" "$album_name"
   gallery_count_media_to photos "$album_path" "$album_name"
-  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":%s,"url":"%s/albums/%s"}' \
+  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":%s,"url":"%s/albums/%s","paths":[%s]}' \
     "$(gallery_js_escape "$album_name")" "$(gallery_js_escape "$preview_url")" \
     "${#gallery_child_names[@]}" "$photos" \
-    "$gallery_output_url_prefix" "$(gallery_url_escape_path "$fragment_rel")")"
+    "$gallery_output_url_prefix" "$(gallery_url_escape_path "$fragment_rel")" \
+    "$(gallery_descendant_paths_json "$album_path" "$album_name")")"
   gallery_write_index "$output_dir" "$index_template"
   gallery_write_nested_fragments "$album_path" "$album_name" "$thumbs_dir" "$metadata_dir" "$output_dir" "$fragment_dir"
 }
