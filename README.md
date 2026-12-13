@@ -223,12 +223,16 @@ thumbnails.
 
 ## Gallery behaviour
 
-The gallery starts with the album list. Select an album to view its media;
-nested folders appear as nested albums. 
+The gallery starts with a grid of album covers. Select a cover to open that
+album as a panel under its row; nested folders appear as covers inside the
+panel (grouped by year when their names start with a date). Previous and Next
+in the panel header move between neighbouring albums, the address bar follows
+the open album so Back and shared links work, and the pinned search box and
+letter strip make large libraries easy to scan. 
 Images within an album are sorted from oldest to newest using their
 `DateTimeOriginal` EXIF value. Images without a usable date appear last.
 
-Album fragments are fetched only when an album is expanded. Gallery sections
+Album fragments are fetched only when an album is opened. Gallery sections
 also use browser content virtualization and lazy thumbnail loading so closed
 or off-screen sections do not need to be rendered immediately.
 

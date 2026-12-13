@@ -59,32 +59,60 @@ album directory no longer exists, then removes empty fragment directories.
 The index and current fragments are generated afterward.
 
 Generated fragments are intentionally shallow: a fragment contains the
-current album's own image gallery and immediate child album summaries. Child
-summaries carry a fragment URL and load their contents only when opened in the
-browser. This prevents opening a parent such as `SAP` or `Държави` from loading
-all descendant image galleries.
+current album's own image gallery and one hidden record per immediate child
+album. A record is `templates/gallery/album-child.html`:
 
-The child templates are:
+```html
+<div class="album-child" hidden data-url="…" data-thumb="…" data-albums="N" data-photos="M" data-title="…"></div>
+```
 
-- `templates/gallery/album-lazy-parent.html`
-- `templates/gallery/album-lazy-parent-preview.html`
-- `templates/gallery/album-lazy-leaf.html`
-- `templates/gallery/album-lazy-leaf-preview.html`
+`data-albums` is the child's visible sub-album count and `data-photos` its
+direct media count (0 when its content is hidden from guests); both come from
+`gallery_count_child_albums_to` / `gallery_count_media_to` in `core.sh`. The
+whole fragment is wrapped in `album-start.html` / `album-end.html`
+(`<div class="album-fragment">`). Child records load their own fragment only
+when that album is opened, so opening a parent such as `SAP` or `Държави` never
+loads all descendant image galleries. The index album list items carry the
+same counts: `{"title","thumbnail","albums","photos","url"}` for albums with
+media, `{"title","thumbnail","albums","photos":0,"children":[…]}` for parents
+(each child entry has `title`, `thumbnail`, `albums`, `photos`, `url`).
 
-The browser logic is embedded in `templates/index.html.template`. Album cover
-images use `data-src` and are activated only for visible/immediate albums.
-NanoGallery scripts are initialized only when their containing album opens.
+## Browser page (welcome page and album panels)
 
-Gallery thumbnail dimensions use NanoGallery 3.0.5's native responsive syntax:
-`SIZE XS120 SM180`, capped by `THUMBNAIL_SIZE` if it is smaller. XS applies
-below 480px viewport width; SM applies from 480px to below 992px. Desktop
-uses the configured size. Cascading keeps height `auto`; justified keeps
-width `auto`. NanoGallery handles relayout on viewport resizing. Generated
-thumbnail and metadata formats are unchanged. Below 992px, nested albums
-have no cumulative indentation; phones also use smaller page padding and
-summary text. Long album titles wrap without pushing the gallery offscreen.
-Regenerate both galleries to apply these settings; fragment version 11
-invalidates the previous fixed-size fragments.
+`templates/index.html.template` renders the album list as a grid of cover
+tiles (cyanotype palette; Literata and Onest from Google Fonts with system
+fallbacks, like the existing NanoGallery CDN assets).
+
+- **Order is never changed on the client.** Tiles keep generator order. The
+  letter strip only labels runs of equal first letters; the search box matches
+  top-level titles and their sub-album titles.
+- **Panel under the row.** Clicking a tile opens that album as a full-row panel
+  inserted as the tile's *next sibling* (`.tile.is-open` + `.panel`). The panel
+  cannot live inside a `<details>`: Firefox wraps `<details>` content in an
+  internal box, so children are not grid items. Opening never moves tiles
+  before the opened one. One panel is open per grid; nested albums repeat the
+  pattern recursively.
+- **Panel header** (`.p-head`, sticky under the pinned bar, stacked by `--lvl`
+  up to 2): cover, name, date, counts, Previous/Next (Newer/Older for dated
+  sub-albums) that switch albums without closing, and Close. On phones only
+  the innermost header stays pinned.
+- **Sub-album grouping.** Sub-album titles are parsed client-side with the same
+  rules as `gallery_find_child_albums` (first complete date; bare year; month
+  1-12, day 1-31) to show a year heading per run, an `Undated` block last, or a
+  flat grid when every dated name is a plain year. Grouping follows the
+  generator's order; it never re-sorts.
+- **Routing.** The open path is in the address bar as `#/Album/Sub-album`
+  (`encodeURIComponent` per segment), so Back, reloads, and links work.
+  `applyPath` opens one level at a time, waiting for each panel's content; a
+  token discards stale runs. Escape closes the innermost panel unless the photo
+  viewer (`.nGY2Viewer`) is open. NanoGallery is created with
+  `locationHash:false` because it otherwise rewrites the hash.
+- **Loading.** Fragments are fetched on open and cached per URL for the
+  session (so Previous/Next is instant after the first visit); they are parsed
+  with `<template>` and the gallery script is run with `Function()` only after
+  the panel body is attached. A failed fetch shows "Unable to load this album."
+- Panels, tiles and the gallery are built from DOM calls (`textContent`), never
+  by concatenating album names into HTML.
 
 Responsive options are documented at
 https://nanogallery2.nanostudio.org/documentation.html#ngy2_gallery_thumbnails_resp.
@@ -106,7 +134,7 @@ published child link may briefly return 404 until that fragment is generated.
 Each fragment begins with internal comments like:
 
 ```html
-<!-- photina-fragment-version: 14 -->
+<!-- photina-fragment-version: 15 -->
 <!-- photina-media-manifest: CHECKSUM:SIZE -->
 <!-- photina-children: CHECKSUM:SIZE -->
 ```
@@ -115,13 +143,15 @@ Each fragment begins with internal comments like:
 when fragment structure, lazy-loading markup, or viewer image URLs change. Never
 lower it: fragments from an older version would look current (version 12
 fragments referenced the removed `_medium.webp`, breaking the viewer; the
-version is now 14). Fragments are reused
+version is now 15). Fragments are reused
 only when the version matches, the manifest checksum matches the current
 `md5sums.txt`, and the `photina-children` checksum (of the visible immediate
-child album names, `gallery_children_signature`) matches. The last check exists
-because a fragment embeds its child summaries: a new sub-album under an album
-whose own media did not change (e.g. `Семейство/Мая/45. ...`) was otherwise
-missing from the reused parent fragment. Run `update-thumbnails.sh` first so the manifest and metadata
+child album names plus their album and photo counts,
+`gallery_children_signature`) matches. The last check exists because a
+fragment embeds its child records: a new sub-album, or a photo added to a
+child, under an album whose own media did not change (e.g.
+`Семейство/Мая/45. ...`) was otherwise missing or stale in the reused parent
+fragment. It costs a small `find` per child on every run. Run `update-thumbnails.sh` first so the manifest and metadata
 are current.
 
 The manifest marker is an internal HTML comment; it does not change metadata,

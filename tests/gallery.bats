@@ -49,7 +49,7 @@ load test_helper
   [ "${names[*]}" = '2026-08-01 - Trip 2025_03_04 - Older Trip 2024 2007_06_22,23,24 - Team building 2007_03_17 - Album Alpha Zoo' ]
 }
 
-@test "three-level album trees generate shallow fragments with balanced details tags" {
+@test "three-level album trees generate shallow fragments with child records" {
   albums="$test_root/albums"
   output_dir="$test_root/output"
   thumbs="$test_root/thumbnails"
@@ -84,13 +84,54 @@ load test_helper
   [ -f "$output_dir/albums/Top/Level1/Level2.html" ]
   grep -qF -- 'deep.jpg' "$output_dir/albums/Top/Level1/Level2.html"
 
-  # Balanced <details> tags in all fragments
+  # Every fragment is one balanced wrapper; child albums are hidden records, not <details>
   for html_file in "$output_dir/albums/Top.html" "$output_dir/albums/Top/Level1.html" "$output_dir/albums/Top/Level1/Level2.html"; do
-    open_count=$(grep -o '<details' "$html_file" | wc -l)
-    close_count=$(grep -o '</details>' "$html_file" | wc -l)
-    [ "$open_count" -gt 0 ]
-    [ "$open_count" -eq "$close_count" ]
+    [ "$(grep -o '<div class="album-fragment">' "$html_file" | wc -l)" -eq 1 ]
+    ! grep -qF -- '<details' "$html_file"
   done
+
+  # Child records carry the album and photo counts shown on the tile
+  grep -qF -- 'data-url="/output/albums/Top/Level1.html"' "$output_dir/albums/Top.html"
+  grep -qF -- 'data-albums="1" data-photos="1" data-title="Level1"' "$output_dir/albums/Top.html"
+  grep -qF -- 'data-albums="0" data-photos="1" data-title="Level2"' "$output_dir/albums/Top/Level1.html"
+}
+
+@test "index album list carries album and photo counts" {
+  albums="$test_root/albums"
+  output_dir="$test_root/output"
+  thumbs="$test_root/thumbnails"
+  metadata="$test_root/metadata"
+  mkdir -p -- "$albums/Parent/Kid" "$albums/Parent/Other" "$albums/Leaf" "$thumbs" "$metadata"
+  printf a >"$albums/Parent/Kid/a.jpg"
+  printf b >"$albums/Parent/Kid/b.jpg"
+  printf c >"$albums/Leaf/c.jpg"
+
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$output_dir" "$thumbs" "$metadata" 250 cascading
+  [ "$status" -eq 0 ]
+
+  grep -qE -- '"albums":2,"photos":0,"children":\[' "$output_dir/index.html"
+  grep -qE -- '"title":"Kid","thumbnail":"[^"]*","albums":0,"photos":2,' "$output_dir/index.html"
+  grep -qE -- '"title":"Leaf","thumbnail":"[^"]*","albums":0,"photos":1,"url":' "$output_dir/index.html"
+}
+
+@test "adding a photo to a child album regenerates the parent fragment with the new count" {
+  albums="$test_root/albums"
+  output_dir="$test_root/output"
+  thumbs="$test_root/thumbnails"
+  metadata="$test_root/metadata"
+  mkdir -p -- "$albums/Parent/Kid" "$thumbs" "$metadata/Parent/Kid"
+  printf own >"$albums/Parent/own.jpg"
+  printf a >"$albums/Parent/Kid/a.jpg"
+  (cd "$albums/Parent" && md5sum own.jpg >"$metadata/Parent/md5sums.txt")
+
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$output_dir" "$thumbs" "$metadata" 250 cascading
+  [ "$status" -eq 0 ]
+  grep -qF -- 'data-photos="1" data-title="Kid"' "$output_dir/albums/Parent.html"
+
+  printf b >"$albums/Parent/Kid/b.jpg"
+  run generate_gallery "$PROJECT_ROOT" "$albums" "$output_dir" "$thumbs" "$metadata" 250 cascading
+  [ "$status" -eq 0 ]
+  grep -qF -- 'data-photos="2" data-title="Kid"' "$output_dir/albums/Parent.html"
 }
 
 @test "adding a media file updates manifest and regenerates gallery fragment" {

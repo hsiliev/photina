@@ -38,10 +38,19 @@ forbidden/mangled names, long-name shortening, empty-file deletion).
 The inline JavaScript can be extracted from `templates/index.html.template`
 and checked with `node --check`. Focused tests should generate temporary
 three-level album trees and verify that fragments contain only immediate child
-summaries, have balanced `<details>` tags, and that adding a media file changes
-the manifest and regenerates the fragment. Album-order tests should include
+records (with correct album/photo counts, no `<details>`), that the index list
+carries counts, and that adding a media file, or a photo in a child album,
+changes the manifest or children signature and regenerates the fragment. Album-order tests should include
 ordinary names and `YYYY`, `YYYY-MM-DD`, and `YYYY_MM_DD` names, verifying that
 date-based names are newest-first and ordinary names are ascending.
+
+Browser check of the album panels (generate a test gallery, serve it, open
+it in Firefox): tiles keep their position when an album opens; Previous/Next
+and Newer/Older switch albums; Back/forward and a pasted `#/Album/Sub-album`
+link restore the open path; Escape closes the innermost panel; the photo
+gallery inside a panel loads and does not blank the hash; search and the
+letter strip work; at 390px the bar does not overlap tiles and only the
+innermost panel header is pinned.
 
 Responsive layout validation should open a three-level album with portrait
 and landscape photos at 320px, 390px, 768px, and 1280px viewport widths.

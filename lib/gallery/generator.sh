@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-gallery_fragment_version=14
+gallery_fragment_version=15
 
 gallery_album_is_visible() {
   local album_rel=$1 allowed
@@ -80,16 +80,19 @@ gallery_album_manifest_checksum() {
   cksum -- "$manifest" | awk '{print $1 ":" $2}'
 }
 
-# Checksum of the visible immediate child album names. A fragment embeds its
-# child summaries, so adding, removing, or renaming a child must invalidate it
-# even when the album's own md5sums.txt manifest is unchanged.
+# Checksum of the visible immediate child albums: names plus the album and
+# photo counts shown on their tiles. A fragment embeds its child tiles, so
+# adding, removing, renaming, or filling a child must invalidate it even when
+# the album's own md5sums.txt manifest is unchanged.
 gallery_children_signature() {
-  local album_path=$1 album_name=$2 child child_name names=''
+  local album_path=$1 album_name=$2 child child_name child_albums child_photos names=''
 
   while IFS= read -r -d '' child; do
     child_name=${child%/}; child_name=${child_name##*/}
     gallery_album_is_visible "$album_name/$child_name" || continue
-    names+="$child_name"$'\n'
+    gallery_count_child_albums_to child_albums "$child" "$album_name/$child_name"
+    gallery_count_media_to child_photos "$child" "$album_name/$child_name"
+    names+="$child_name:$child_albums:$child_photos"$'\n'
   done < <(gallery_find_child_albums "$album_path")
   printf '%s' "$names" | cksum | awk '{print $1 ":" $2}'
 }
@@ -125,7 +128,7 @@ gallery_cleanup_stale_fragments() {
 
 gallery_generate_parent_album() {
   local album_path=$1 album_name=$2 thumbs_dir=$3 metadata_dir=$4 output_dir=$5 fragment_dir=$6 index_template=$7
-  local child child_name child_urls='' preview_url child_preview_url
+  local child child_name child_urls='' preview_url child_preview_url child_albums child_photos child_count=0
 
   printf 'Generating album fragment: %s ...\n' "$album_name"
   preview_url=$(gallery_nested_album_preview_url "$album_path" "$album_name" "$thumbs_dir")
@@ -134,22 +137,27 @@ gallery_generate_parent_album() {
     child_name=${child%/}; child_name=${child_name##*/}
     gallery_album_is_visible "$album_name/$child_name" || continue
     child_preview_url=$(gallery_nested_album_preview_url "$child" "$album_name/$child_name" "$thumbs_dir")
+    gallery_count_child_albums_to child_albums "$child" "$album_name/$child_name"
+    gallery_count_media_to child_photos "$child" "$album_name/$child_name"
+    child_count=$((child_count + 1))
     [[ -n "$child_urls" ]] && child_urls+=,
-    child_urls+=$(printf '{"title":"%s","thumbnail":"%s","url":"%s/albums/%s/%s.html"}' \
+    child_urls+=$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":%s,"url":"%s/albums/%s/%s.html"}' \
       "$(gallery_js_escape "$child_name")" "$(gallery_js_escape "$child_preview_url")" \
+      "$child_albums" "$child_photos" \
       "$gallery_output_url_prefix" \
       "$(gallery_js_escape "$(gallery_url_escape_path "$album_name")")" \
       "$(gallery_js_escape "$(gallery_url_escape_path "$child_name")")")
   done < <(gallery_find_child_albums "$album_path")
-  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","children":[%s]}' \
-    "$(gallery_js_escape "$album_name")" "$(gallery_js_escape "$preview_url")" "$child_urls")"
+  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":0,"children":[%s]}' \
+    "$(gallery_js_escape "$album_name")" "$(gallery_js_escape "$preview_url")" \
+    "$child_count" "$child_urls")"
   gallery_write_index "$output_dir" "$index_template"
   gallery_write_nested_fragments "$album_path" "$album_name" "$thumbs_dir" "$metadata_dir" "$output_dir" "$fragment_dir"
 }
 
 gallery_generate_leaf_album() {
   local album_path=$1 album_name=$2 thumbs_dir=$3 metadata_dir=$4 output_dir=$5 fragment_dir=$6 index_template=$7
-  local fragment_rel fragment_path fragment_tmp preview_url
+  local fragment_rel fragment_path fragment_tmp preview_url child_albums photos
 
   printf 'Generating album fragment: %s ...\n' "$album_name"
   fragment_rel="$album_name.html"
@@ -165,8 +173,11 @@ gallery_generate_leaf_album() {
     mv -f -- "$fragment_tmp" "$fragment_path"
   fi
   preview_url=$(gallery_nested_album_preview_url "$album_path" "$album_name" "$thumbs_dir")
-  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","url":"%s/albums/%s"}' \
+  gallery_count_child_albums_to child_albums "$album_path" "$album_name"
+  gallery_count_media_to photos "$album_path" "$album_name"
+  gallery_append_album_list_item "$(printf '{"title":"%s","thumbnail":"%s","albums":%s,"photos":%s,"url":"%s/albums/%s"}' \
     "$(gallery_js_escape "$album_name")" "$(gallery_js_escape "$preview_url")" \
+    "$child_albums" "$photos" \
     "$gallery_output_url_prefix" "$(gallery_url_escape_path "$fragment_rel")")"
   gallery_write_index "$output_dir" "$index_template"
   gallery_write_nested_fragments "$album_path" "$album_name" "$thumbs_dir" "$metadata_dir" "$output_dir" "$fragment_dir"

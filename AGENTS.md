@@ -15,7 +15,8 @@ consistent with the actual implementation before completing the task.
 - [docs/thumbnails.md](docs/thumbnails.md): thumbnail and viewer-image
   variants (`_xs/_sm/_me/_la/_xl`), and sizing.
 - [docs/gallery.md](docs/gallery.md): gallery generator architecture,
-  fragments and invalidation, album previews, performance notes.
+  fragments and invalidation, the browser page (tiles, panels, routing),
+  album previews, performance notes.
 - [docs/validation.md](docs/validation.md): syntax/lint/test commands and
   manual browser checks.
 
@@ -38,8 +39,10 @@ lib/thumbnails/           discover (find media/albums), generate (thumbnails, vi
 lib/caddy.sh              generate_caddyfile: merges the managed Caddy block
 lib/gallery/              gallery generator (main, core, media, albums, generator,
                           generate = CLI entry for admin|guest, delete)
-templates/                index.html.template (browser logic), Caddyfile.template,
-                          photina.conf.template, gallery/*.html printf fragments
+templates/                index.html.template (tile grid, album panels, routing),
+                          Caddyfile.template, photina.conf.template,
+                          gallery/*.html printf fragments (album-start/end,
+                          album-child, items-*)
 assets/favicon.png        copied into each generated gallery
 tests/                    BATS suites: gallery, scripts
 docs/                     detailed project notes (see Documentation index)
@@ -94,6 +97,17 @@ serving.
   `export -f` line of `thumbnail_batch_album`.
   Relative-path expansion stays inline (`${source#"$album_path"}`) because a
   command substitution per file would fork in hot loops.
+
+## Gallery page invariants
+
+- The browser never re-sorts albums: generator order (`gallery_find_child_albums`)
+  is final; client code only groups and labels it.
+- An opened album's panel is the *next sibling* of its tile, never a child of a
+  `<details>` (Firefox grid quirk). Details in docs/gallery.md.
+- Fragments hold hidden `.album-child` records with counts, not markup to
+  display; bump `gallery_fragment_version` when that markup or the NanoGallery
+  options change. It is 15 now; never lower it.
+- Run NanoGallery with `locationHash:false`; the page owns the URL hash.
 
 ## Code conventions
 

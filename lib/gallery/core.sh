@@ -131,6 +131,29 @@ gallery_find_media() {
   find "${find_args[@]}" | sort -z
 }
 
+# Number of direct media files in an album the visitor may see (0 for albums
+# whose content is hidden from guests).
+gallery_count_media_to() {
+  local -n result=$1
+  local album_dir=$2 album_rel=$3 count
+  result=0
+  gallery_album_content_is_allowed "$album_rel" || return 0
+  count=$(gallery_find_media "$album_dir" direct | tr -cd '\0' | wc -c)
+  result=$((count))
+}
+
+# Number of visible immediate child albums.
+gallery_count_child_albums_to() {
+  local -n result=$1
+  local album_dir=$2 album_rel=$3 child child_name
+  result=0
+  while IFS= read -r -d '' child; do
+    child_name=${child%/}; child_name=${child_name##*/}
+    gallery_album_is_visible "$album_rel/$child_name" || continue
+    result=$((result + 1))
+  done < <(gallery_find_child_albums "$album_dir")
+}
+
 gallery_find_first_media() {
   gallery_find_media "$1" direct | head -z -n 1
 }
