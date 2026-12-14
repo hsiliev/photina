@@ -15,7 +15,11 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Install tools used by the tests
-        run: sudo apt-get update && sudo apt-get install -y shellcheck exiftool imagemagick ffmpeg ffmpegthumbnailer
+        run: |
+          # A preinstalled third-party apt source (packages.microsoft.com) can answer 403
+          # and fail the update; the Ubuntu lists are still refreshed, so go on.
+          sudo apt-get update || echo '::warning::apt-get update reported errors; continuing'
+          sudo apt-get install -y shellcheck exiftool imagemagick ffmpeg ffmpegthumbnailer
       - name: Shell scripts
         run: |
           bash -n scripts/install.sh scripts/update.sh build.sh
