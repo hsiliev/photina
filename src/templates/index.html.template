@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Фотогалерия</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/css/nanogallery2.min.css">
+  <style>
+    :root{--table:#12314a;--deep:#0c2236;--line:#2c5272;--print:#f2f5f4;--ink:#0c2236;--fog:#9fb4c2;--mute:#4d6578;--amber:#f0b84a;
+      --head:4.25rem;--tb:3.75rem;--tile:clamp(11rem,9vw,15rem);--edge:clamp(1rem,2.5vw,3rem);--serif:"Literata",Georgia,serif;--sans:"Onest",system-ui,sans-serif}
+    *{box-sizing:border-box}
+    html{scrollbar-gutter:stable}
+    body{margin:0;background:var(--table);color:var(--print);font:400 1rem/1.5 var(--sans)}
+    button{font:inherit;color:inherit}
+    :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+    h1,h3{margin:0}
+    main{padding:2.5rem var(--edge) 5rem}
+    h1{padding:1rem 0 1.25rem;font:600 clamp(2.25rem,5vw,3.75rem)/1 var(--serif);font-variation-settings:"opsz" 72;letter-spacing:-.02em}
+
+    /* pinned bar: search, letter jump, count */
+    .tb{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;height:var(--tb);background:var(--table);box-shadow:0 1px 0 var(--line)}
+    .find{flex:0 0 15rem;width:15rem;padding:.5rem .8rem;color:var(--print);background:var(--deep);border:1px solid var(--line);border-radius:2px}
+    .find::placeholder{color:var(--fog)}
+    .letters{flex:1;display:flex;gap:.25rem;overflow-x:auto;padding:.2rem 0;scrollbar-width:thin}
+    .letters button{flex:none;min-width:1.9rem;padding:.2rem .4rem;background:var(--deep);border:1px solid var(--line);border-radius:2px;cursor:pointer;font-size:.875rem}
+    .letters button:hover{border-color:var(--amber)}
+    .total{flex:none;color:var(--fog);font-size:.875rem;font-variant-numeric:tabular-nums}
+    .tb-end{flex:none;display:flex;align-items:center;gap:.75rem}
+    .lang{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+    .lang button{padding:.3rem .7rem;background:var(--deep);border:0;cursor:pointer;font-size:.8125rem;font-weight:500;letter-spacing:.02em;color:var(--fog)}
+    .lang button+button{border-left:1px solid var(--line)}
+    .lang button[aria-pressed=true]{background:var(--amber);color:var(--ink)}
+    .lang button:hover:not([aria-pressed=true]){color:var(--print)}
+
+    /* album tiles */
+    .grid{display:grid;gap:1.25rem 1rem;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));grid-auto-flow:row dense}
+    .tile{display:flex;flex-direction:column;height:100%;padding:.5rem .5rem .75rem;text-align:left;color:var(--ink);background:var(--print);border:0;border-radius:2px;cursor:pointer;scroll-margin-top:calc(var(--tb) + 1rem)}
+    .tile:hover{transform:translateY(-3px)}
+    .tile.is-open{outline:3px solid var(--amber);outline-offset:2px}
+    .cover{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--deep)}
+    .cover img{display:block;width:100%;height:100%;object-fit:cover}
+    .when{margin:.6rem .25rem 0;font-size:.8125rem;color:var(--mute);font-variant-numeric:tabular-nums}
+    .name{margin:.6rem .25rem 0;font:600 1.0625rem/1.25 var(--serif);overflow-wrap:anywhere}
+    .when+.name{margin-top:.1rem}
+    .count{margin:.15rem .25rem 0;font-size:.8125rem;color:var(--mute)}
+
+    /* sub-albums grouped by year */
+    .years{display:grid;gap:2rem}
+    .year{display:grid;grid-template-columns:5rem 1fr;gap:0 1.25rem;align-items:start}
+    .year-t{position:sticky;top:calc(var(--tb) + var(--lvl,0)*var(--head) + var(--head) + .75rem);font:600 1.75rem/1 var(--serif);font-feature-settings:"lnum","tnum"}
+    .year-t.undated{padding-top:.4rem;font:500 1rem/1.3 var(--sans);color:var(--fog)}
+
+    /* the open album: a panel under the tile's row */
+    .panel{grid-column:1/-1;scroll-margin-top:calc(var(--tb) + var(--lvl,0)*var(--head));background:var(--deep);border-left:4px solid var(--amber);border-radius:0 2px 2px 0}
+    .panel .panel{background:var(--table)}
+    .panel .grid,.year .grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--tile) * .86),1fr));gap:1rem .875rem}
+    .p-head{position:sticky;top:calc(var(--tb) + var(--lvl,0)*var(--head));z-index:10;height:var(--head);display:flex;align-items:center;gap:1rem;padding:0 1rem 0 .5rem;background:inherit;box-shadow:0 8px 12px -8px #000a}
+    .p-head{cursor:pointer}
+    .p-head .cover{width:3.5rem;flex:none}
+    .p-head .t{flex:1;min-width:0}
+    .p-head h3{font:600 1.25rem/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .p-head p{margin:0;color:var(--fog);font-size:.875rem}
+    .pager{display:flex;gap:.5rem}
+    .pager button,.xbtn{padding:.35rem .8rem;background:var(--deep);border:1px solid var(--line);border-radius:2px;cursor:pointer;font-size:.875rem;white-space:nowrap}
+    .panel .panel .pager button{background:var(--table)}
+    .pager button:hover:not(:disabled),.xbtn:hover{border-color:var(--amber)}
+    .pager button:disabled{opacity:.35;cursor:default}
+    .xbtn{background:none;color:var(--fog)}
+    .xbtn:hover{color:var(--print)}
+    .p-body{padding:1.25rem 1rem 1.5rem}
+    .p-body>.grid,.p-body>.years{margin-bottom:1.5rem}
+    .status{margin:0;padding:1.5rem 0;color:var(--fog)}
+    .results{list-style:none;margin:1.25rem 0 0;padding:0;display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr))}
+    .results a{display:block;padding:.65rem .9rem;color:var(--ink);background:var(--print);border-radius:2px;text-decoration:none;overflow-wrap:anywhere}
+    .results a:hover,.results a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+    .results .via{display:block;font-size:.8125rem;color:var(--mute)}
+    .results .leaf{font:600 1.0625rem/1.3 var(--serif)}
+
+    .photina-gallery{content-visibility:auto;contain-intrinsic-size:0 900px}
+    .empty-gallery{text-align:center;margin:5rem auto;color:var(--fog)}.empty-gallery-icon{font-size:4rem}
+    .nGY2GThumbnail,.nGY2GThumbnailContainer{box-sizing:border-box}
+    .nGY2PopupContentLeft{box-sizing:border-box;max-width:680px!important;width:calc(100% - 2rem)!important}
+
+    @media (max-width:899px){.year{grid-template-columns:1fr;gap:.6rem}.year-t{position:static}main{padding:1.5rem 1rem 3rem}}
+    @media (max-width:699px){
+      :root{--tb:5.75rem}
+      .tb{display:grid;grid-template-columns:1fr auto;grid-template-rows:2.75rem 2.5rem;gap:.15rem 1rem;align-content:center}
+      .find{flex:none;width:100%;grid-area:1/1}.tb-end{grid-area:1/2}.letters{grid-area:2/1/3/3}
+      /* only the innermost header stays pinned, so nested panels do not eat the screen */
+      .panel,.years{--lvl:0!important}
+      .panel:has(.panel) > .p-head{position:static}
+      .p-head{gap:.5rem;padding-right:.5rem}.p-head .cover{display:none}
+      .p-head p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pager{gap:.25rem}.pager button,.xbtn{padding:.35rem .55rem}
+    }
+    /* trail: only shown on phones, inside an open album */
+    .up,.trail{display:none}
+    @media (max-width:599px){
+      main{padding:1rem .5rem 3rem}
+      .grid{grid-template-columns:repeat(2,1fr)}
+
+      /* Phones drill down: an open album replaces the list instead of nesting inside it. The DOM keeps its
+         nested panels; everything except the innermost open panel is hidden, and the trail in the pinned bar
+         shows where you are. */
+      body.deep{--tb:3.25rem}
+      body.deep h1{display:none}
+      body.deep main{padding:0 0 3rem}
+      body.deep .tb{display:flex;height:3.25rem;padding:0 .5rem 0 .25rem}
+      body.deep .find,body.deep .letters,body.deep .tb-end{display:none}
+      body.deep .up{display:block;flex:none;width:2.5rem;height:2.5rem;padding:0;font-size:1.75rem;line-height:1;text-align:center;color:var(--amber);background:none;border:0;cursor:pointer}
+      body.deep .trail{display:flex;flex:1;min-width:0;align-items:center;gap:.4rem;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:.9375rem;color:var(--fog)}
+      .trail::-webkit-scrollbar{display:none}
+      .trail button{flex:none;padding:.6rem .1rem;background:none;border:0;cursor:pointer;color:var(--fog)}
+      .trail b{flex:none;font-weight:600;color:var(--print)}
+      .trail i{flex:none;font-style:normal;color:var(--line)}
+      .grid:has(>.panel)>.tile,.panel:has(.panel)>.p-head{display:none}
+      .p-body:has(.panel)>:not(.grid):not(.years){display:none}
+      .years:has(.panel)>.year:not(:has(.panel)),.year:has(.panel)>h3{display:none}
+
+      .panel,.panel .panel{background:none;border-left:0}
+      .p-head{position:static;height:auto;flex-wrap:wrap;gap:.75rem;padding:1rem .75rem .5rem;background:none;box-shadow:none;cursor:default}
+      .p-head .t{flex:1 1 100%}
+      .p-head h3{font-size:1.75rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+      .p-head p{white-space:normal}
+      .pager{flex:1 1 100%;gap:.4rem}.pager button,.panel .panel .pager button{padding:.35rem .8rem;background:var(--deep)}
+      .xbtn{display:none}
+      .p-body{padding:0 0 2rem}
+      .p-body>.grid,.p-body>.years{margin-bottom:0}
+      .status{padding:1.5rem .75rem}
+
+      /* albums inside an album are rows: a small cover, the name across the width, date and counts below */
+      .years,.year{gap:0}
+      .year-t{position:sticky;top:var(--tb);z-index:5;margin:0;padding:.35rem .75rem;background:var(--deep);font:600 1.125rem/1.2 var(--serif);color:var(--fog)}
+      .year-t.undated{padding-top:.35rem;font:500 1rem/1.3 var(--sans)}
+      .panel .grid,.year .grid{grid-template-columns:1fr;gap:0}
+      .panel .tile,.year .tile{display:grid;grid-template-columns:4.5rem auto 1fr auto;align-items:center;column-gap:.85rem;width:100%;height:auto;padding:.55rem .75rem;color:var(--print);background:none;border-bottom:1px solid var(--line);border-radius:0}
+      .panel .tile:hover,.year .tile:hover{transform:none}
+      .panel .tile .cover,.year .tile .cover{grid-column:1;grid-row:1/3;border-radius:2px}
+      .panel .tile .name,.year .tile .name{grid-column:2/4;grid-row:1;margin:0;font-size:1.0625rem;color:var(--print)}
+      .panel .tile .when,.year .tile .when{grid-column:2;grid-row:2;margin:.1rem 0 0;font-size:.8125rem;color:var(--fog)}
+      .panel .tile .count,.year .tile .count{grid-column:3;grid-row:2;margin:.1rem 0 0;font-size:.8125rem;color:var(--fog)}
+      .panel .tile .when+.name+.count,.year .tile .when+.name+.count{margin-left:.6rem}
+      .panel .tile .cover+.name+.count,.year .tile .cover+.name+.count{grid-column:2/4}
+      .panel .tile::after,.year .tile::after{content:"\203A";grid-column:4;grid-row:1/3;font-size:1.5rem;color:var(--amber)}
+    }
+    @media (max-width:599px) and (prefers-reduced-motion:no-preference){
+      .panel.enter{animation:enter .22s ease-out}
+      @keyframes enter{from{transform:translateX(16%);opacity:0}to{transform:none;opacity:1}}
+    }
+    @media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+  </style>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/nanogallery2/3.0.5/jquery.nanogallery2.min.js"></script>
+</head>
+<body><main><h1 id="photina-title">Фотогалерия</h1>
+<div id="photina-albums"></div>
+<script>
+const photinaAlbums = [__ALBUM_LIST__];
+(() => {
+  /* ---------- language: Bulgarian by default, English on request; the choice is remembered ---------- */
+  const STRINGS = {
+    bg: {
+      title: 'Фотогалерия', find: 'Търсене на албум', jump: 'Към буква', language: 'Език',
+      up: 'Нагоре', path: 'Път', previous: 'Предишен', next: 'Следващ', newer: 'По-нов', older: 'По-стар', close: 'Затвори', clickClose: 'Щракнете, за да затворите',
+      loading: 'Зареждане…', failed: 'Албумът не може да бъде зареден.', noMatch: 'Няма албум с такова име.', undated: 'Без дата',
+      empty: 'Все още няма албуми.',
+      months: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
+      album: n => n === 1 ? '1 албум' : `${n} албума`, photo: n => n === 1 ? '1 снимка' : `${n} снимки`,
+      results: n => n === 1 ? '1 резултат' : `${n} резултата`,
+      viewer: {Camera: 'Фотоапарат', Lens: 'Обектив', Flash: 'Светкавица', 'Focal length': 'Фокусно разстояние', Aperture: 'Бленда', Exposure: 'Експозиция', ISO: 'ISO', Date: 'Дата', Location: 'Местоположение'}
+    },
+    en: {
+      title: 'Photo gallery', find: 'Find an album', jump: 'Jump to letter', language: 'Language',
+      up: 'Up one level', path: 'Location', previous: 'Previous', next: 'Next', newer: 'Newer', older: 'Older', close: 'Close', clickClose: 'Click to close',
+      loading: 'Loading…', failed: 'Unable to load this album.', noMatch: 'No album matches that name.', undated: 'Undated',
+      empty: 'No albums are available yet.',
+      months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      album: n => n === 1 ? '1 album' : `${n} albums`, photo: n => n === 1 ? '1 photo' : `${n} photos`,
+      results: n => n === 1 ? '1 result' : `${n} results`,
+      viewer: {}
+    }
+  };
+  const STORE = 'photina-language';
+  let lang = 'bg';
+  try { if (localStorage.getItem(STORE) === 'en') lang = 'en'; } catch (e) { /* storage blocked: keep the default */ }
+  const t = () => STRINGS[lang];
+  /* the photo viewer's info labels live in the fragments' scripts, which ask the page for a translation */
+  window.photinaViewerLabel = label => t().viewer[label] || label;
+  const applyLanguage = () => {
+    document.documentElement.lang = lang;
+    document.title = document.getElementById('photina-title').textContent = t().title;
+  };
+  applyLanguage();
+
+  const root = document.getElementById('photina-albums');
+  if (photinaAlbums.length === 0) {
+    root.innerHTML = '<div class="empty-gallery"><div class="empty-gallery-icon">📁</div><p></p></div>';
+    root.querySelector('p').textContent = t().empty;
+    return;
+  }
+
+  /* ---------- helpers ---------- */
+  const h = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const button = (cls, text, onClick) => { const b = h('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
+  const countText = n => [n.albums && t().album(n.albums), n.photos && t().photo(n.photos)].filter(Boolean).join(', ');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const phone = matchMedia('(max-width:599px)');
+
+  /* Same rules as gallery_find_child_albums: the first complete date wins; a bare year counts too. */
+  /* Dates at the start of a name, as written in the albums (only the start date decides the generator's order):
+       2007_06_30,01   2006_08_15,16,17   2006_12_15, 16 & 17    days; an end day before the start runs into the next month
+       2005_08_21-22                                              days
+       2010_05_29-06.06   2009_08.27-09.01                        end as day.month or month.day, whichever follows the start
+       2010_09_30-10_03   2024-04-30-0503                         end as month_day or MMDD
+       2008.11.12                                                 dots work as separators
+       2010-09   2014_05 - USA   2017.2                           year and month
+     Anything else starting with a year is just that year. */
+  const range = (d1, m1, d2, m2) => {
+    const months = t().months;
+    if (!d2) return `${d1} ${months[m1 - 1]}`;
+    if (!m2) m2 = d2 < d1 ? m1 % 12 + 1 : m1;
+    return m2 === m1 ? `${d1}–${d2} ${months[m1 - 1]}` : `${d1} ${months[m1 - 1]} – ${d2} ${months[m2 - 1]}`;
+  };
+  const validDay = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  const DAY = 864e5;
+  /* the end of a date range written right after the start date: {d, m, used} (m 0 = same or next month) */
+  const rangeEnd = (rest, y, m1, d1) => {
+    let r = /^-(\d{2})(\d{2})(?!\d)/.exec(rest);
+    if (r && validDay(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
+    r = /^-(\d{1,2})_(\d{1,2})(?!\d)/.exec(rest);
+    if (r && validDay(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
+    r = /^-(\d{1,2})\.(\d{1,2})(?!\d)/.exec(rest);
+    if (r) {
+      const start = Date.UTC(y, m1 - 1, d1), after = (m, d) => validDay(m, d) && Date.UTC(y, m - 1, d) >= start && Date.UTC(y, m - 1, d) - start <= 92 * DAY;
+      if (after(+r[2], +r[1])) return {m: +r[2], d: +r[1], used: r[0].length};
+      if (after(+r[1], +r[2])) return {m: +r[1], d: +r[2], used: r[0].length};
+    }
+    r = /^(?:\s*[,&]\s*\d{1,2}(?!\d))+/.exec(rest);
+    if (r) return {m: 0, d: +r[0].match(/\d+/g).pop(), used: r[0].length};
+    r = /^-(\d{1,2})(?!\d)/.exec(rest);
+    if (r) return {m: 0, d: +r[1], used: r[0].length};
+    return {m: 0, d: 0, used: 0};
+  };
+  const cleanName = s => s.replace(/^\s*(?:-+\s*)?/, '');
+  const parse = title => {
+    let m = /^(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})(?!\d)/.exec(title);
+    if (m && validDay(+m[2], +m[3])) {
+      const rest = title.slice(m[0].length), end = rangeEnd(rest, +m[1], +m[2], +m[3]);
+      return {year: m[1], when: range(+m[3], +m[2], end.d, end.m), name: cleanName(rest.slice(end.used))};
+    }
+    m = /^(\d{4})[-_.](\d{1,2})(?!\d)/.exec(title);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return {year: m[1], when: t().months[+m[2] - 1], name: cleanName(title.slice(m[0].length))};
+    m = title.match(/^(\d{4})(?:\D|$)\s*(?:-\s*)?(.*)$/);
+    if (m) return {year: m[1], when: '', name: m[2] || m[1]};
+    return {year: null, when: '', name: title};
+  };
+  /* A date written elsewhere in the name, such as "Wien 20.05.2005 - 25.05.2005" or "Trip 2019-07-04".
+     It only labels the album: the generator still orders it with the names that do not start with a date. */
+  const findDate = title => {
+    const valid = (d, m) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31;
+    const hits = [];
+    for (const m of title.matchAll(/(?<!\d)(\d{1,2})[.\-_\/](\d{1,2})[.\-_\/](\d{4})(?!\d)/g)) if (valid(m[1], m[2])) hits.push({at: m.index, d: +m[1], m: +m[2], y: m[3], end: m.index + m[0].length});
+    for (const m of title.matchAll(/(?<!\d)(\d{4})[.\-_\/](\d{1,2})[.\-_\/](\d{1,2})(?!\d)/g)) if (valid(m[3], m[2])) hits.push({at: m.index, d: +m[3], m: +m[2], y: m[1], end: m.index + m[0].length});
+    if (!hits.length) return null;
+    const first = hits.sort((a, b) => a.at - b.at)[0];
+    const next = hits.find(h => h.at >= first.end && h.y === first.y && h.m === first.m && h.d > first.d);
+    return {year: first.y, when: next ? `${first.d}–${next.d} ${t().months[first.m - 1]}` : `${first.d} ${t().months[first.m - 1]}`};
+  };
+  const dated = node => {
+    const p = parse(node.title);
+    if (p.year) return {...node, ...p, name: p.name || p.year || node.title};
+    const found = findDate(node.title);
+    return found ? {...node, ...found, name: node.title, found: true} : {...node, ...p, name: node.title};
+  };
+  const fullDate = n => n.when ? `${n.when} ${n.year}` : (n.year || '');
+
+  /* ---------- album data ---------- */
+  const fromIndex = a => ({title: a.title, thumb: a.thumbnail || '', url: a.url, albums: a.albums || 0, photos: a.photos || 0, kids: a.children?.map(fromIndex), paths: a.paths || []});
+  const albums = photinaAlbums.map(fromIndex);
+
+  /* Fetched fragments are kept (Previous/Next is instant), at most 20 most recently used ones. */
+  const FRAGMENT_LIMIT = 20;
+  const fragments = new Map();
+  const fetchFragment = url => {
+    if (fragments.has(url)) {
+      const cached = fragments.get(url);
+      fragments.delete(url); fragments.set(url, cached);
+      return cached;
+    }
+    const request = fetch(url).then(r => {
+      if (!r.ok) throw new Error(`Unable to load ${url}: ${r.status}`);
+      return r.text();
+    }).catch(error => { fragments.delete(url); throw error; });
+    fragments.set(url, request);
+    if (fragments.size > FRAGMENT_LIMIT) fragments.delete(fragments.keys().next().value);
+    return request;
+  };
+  /* A fragment holds hidden child-album records, then the photo gallery markup and its script. */
+  const parseFragment = text => {
+    const template = h('template'); template.innerHTML = text;
+    const box = template.content.querySelector('.album-fragment') || template.content;
+    const kids = [...box.querySelectorAll(':scope > .album-child')].map(e => ({
+      title: e.dataset.title, thumb: e.dataset.thumb, url: e.dataset.url,
+      albums: +e.dataset.albums || 0, photos: +e.dataset.photos || 0
+    }));
+    const scripts = [...box.querySelectorAll('script')].map(s => s.textContent);
+    const gallery = [...box.children].filter(e => !e.matches('.album-child, script'));
+    return {kids, gallery, scripts};
+  };
+
+  /* ---------- tiles and sub-album groups ---------- */
+  const cover = node => {
+    const c = h('span', 'cover');
+    if (node.thumb) { const img = h('img'); img.alt = ''; img.loading = 'lazy'; img.src = node.thumb; c.append(img); }
+    return c;
+  };
+  const tile = node => {
+    const b = h('button', 'tile'); b.type = 'button'; b.dataset.title = node.title; b.setAttribute('aria-expanded', 'false');
+    b.append(cover(node));
+    if (node.when) b.append(h('span', 'when', node.when));
+    b.append(h('span', 'name', node.name || node.title));
+    if (countText(node)) b.append(h('span', 'count', countText(node)));
+    return b;
+  };
+  /* One block per year in the order the generator already gave; flat when the names are plain years. */
+  const kidsView = (nodes, makeGrid, lvl) => {
+    const items = nodes.map(dated);
+    const withYear = items.filter(i => i.year && !i.found), found = items.filter(i => i.found), plain = items.filter(i => !i.year);
+    /* mostly undated names (countries, people, ...): no year headings; dated tiles keep their full date */
+    if (plain.length > withYear.length + found.length) {
+      return makeGrid(items.map(i => i.year && i.when ? {...i, when: fullDate(i)} : i));
+    }
+    if (!found.length && (!withYear.length || withYear.every(i => !i.when && /^\d{4}$/.test(i.title.trim())))) return makeGrid(items);
+    const wrap = h('div', 'years'); wrap.style.setProperty('--lvl', lvl);
+    const section = (label, cls, list) => { const s = h('section', 'year'); s.append(h('h3', cls, label), makeGrid(list)); wrap.append(s); };
+    const byYear = list => [...new Set(list.map(i => i.year))].forEach(y => section(y, 'year-t', list.filter(i => i.year === y)));
+    byYear(withYear);
+    byYear(found); /* dates found inside names: after the dated albums, in the generator's order */
+    if (plain.length) section(t().undated, 'year-t undated', plain);
+    return wrap;
+  };
+
+  /* ---------- panels ---------- */
+  const readPath = () => { const m = location.hash.match(/^#\/(.*)$/); return m && m[1] ? m[1].split('/').map(decodeURIComponent) : []; };
+  const writePath = path => { const hash = '#/' + path.map(encodeURIComponent).join('/'); if (location.hash !== hash) location.hash = hash; };
+
+  const loadBody = async (node, lvl, path) => {
+    let kids = node.kids, gallery = [], scripts = [];
+    if (!kids) ({kids, gallery, scripts} = parseFragment(await fetchFragment(node.url)));
+    const body = h('div', 'p-body'); let ctl = null;
+    if (kids.length) { ctl = controller(lvl, path); body.append(kidsView(kids, items => ctl.grid(items), lvl)); }
+    body.append(...gallery);
+    return {body, ctl, start: () => scripts.forEach(code => Function(code)())};
+  };
+
+  /* One controller per set of tiles: one open panel at a time, Previous/Next across all of them. */
+  const saved = new Map(); /* phones: scroll position of a list while one of its albums is open */
+  const controller = (lvl, parentPath) => {
+    const order = []; let cur = null; const key = parentPath.join('/');
+    const shut = () => { if (!cur) return; cur.tile.classList.remove('is-open'); cur.tile.setAttribute('aria-expanded', 'false'); cur.panel.remove(); cur = null; };
+    const hide = notify => {
+      const was = !!cur; shut();
+      if (was && phone.matches) requestAnimationFrame(() => scrollTo(0, saved.get(key) ?? 0));
+      if (notify) writePath(parentPath);
+    };
+    const show = (rec, {notify, scroll}) => {
+      if (!cur && phone.matches) saved.set(key, scrollY);
+      shut();
+      const node = rec.node, path = [...parentPath, node.title], index = order.indexOf(rec);
+      const panel = h('div', 'panel'); panel.style.setProperty('--lvl', Math.min(lvl, 2));
+      const head = h('div', 'p-head'), text = h('div', 't');
+      text.append(h('h3', '', node.name || node.title), h('p', '', [fullDate(node), countText(node)].filter(Boolean).join(', ')));
+      head.append(cover(node), text);
+      const byDate = lvl > 0 && !!node.year && !node.found, pager = h('div', 'pager');
+      const step = (label, to) => { const b = button('', label, () => show(order[to], {notify: true, scroll: true})); b.disabled = !order[to]; return b; };
+      pager.append(step(byDate ? t().newer : t().previous, index - 1), step(byDate ? t().older : t().next, index + 1));
+      const close = () => { hide(true); rec.tile.focus({preventScroll: true}); };
+      head.append(pager, button('xbtn', t().close, close));
+      /* the cover and title also close the panel; the buttons keep their own actions */
+      head.title = t().clickClose;
+      head.addEventListener('click', e => { if (!phone.matches && !e.target.closest('button')) close(); });
+      const status = h('p', 'status', t().loading); status.setAttribute('role', 'status');
+      panel.append(head, status);
+      if (phone.matches && !reduced.matches) { panel.classList.add('enter'); panel.addEventListener('animationend', () => panel.classList.remove('enter'), {once: true}); }
+      rec.tile.after(panel); rec.tile.classList.add('is-open'); rec.tile.setAttribute('aria-expanded', 'true');
+      rec.panel = panel; cur = rec;
+      rec.ready = loadBody(node, lvl + 1, path).then(({body, ctl, start}) => {
+        if (rec.panel !== panel) return null;
+        status.replaceWith(body); start(); return ctl;
+      }).catch(() => { if (rec.panel === panel) status.textContent = t().failed; return null; });
+      if (notify) writePath(path);
+      requestAnimationFrame(() => {
+        if (phone.matches) { if (scroll) scrollTo(0, 0); return; }
+        const top = panel.getBoundingClientRect().top;
+        if (scroll && (top > innerHeight * .55 || top < parseFloat(getComputedStyle(panel).scrollMarginTop))) {
+          panel.scrollIntoView({block: 'start', behavior: reduced.matches ? 'auto' : 'smooth'});
+        }
+      });
+    };
+    return {
+      grid(nodes) {
+        const g = h('div', 'grid');
+        nodes.forEach(node => {
+          const rec = {node, tile: tile(node)};
+          rec.tile.addEventListener('click', () => cur === rec ? hide(true) : show(rec, {notify: true, scroll: true}));
+          order.push(rec); g.append(rec.tile);
+        });
+        return g;
+      },
+      /* Open the album with this title (or close the open one for null); returns its record. */
+      sync(title, scroll) {
+        const rec = title && order.find(r => r.node.title === title);
+        if (!rec) { if (cur) hide(false); return null; }
+        if (cur !== rec) show(rec, {notify: false, scroll});
+        return rec;
+      }
+    };
+  };
+
+  /* ---------- page: search, letter jump, top-level tiles ---------- */
+  const bar = h('div', 'tb');
+  const find = h('input', 'find'); find.type = 'search'; find.autocomplete = 'off';
+  const letters = h('div', 'letters');
+  const total = h('span', 'total');
+  const switcher = h('span', 'lang'); switcher.setAttribute('role', 'group');
+  const langButtons = {};
+  for (const [code, label] of [['bg', 'БГ'], ['en', 'EN']]) {
+    const b = button('', label, () => setLanguage(code)); b.lang = code; langButtons[code] = b; switcher.append(b);
+  }
+  const end = h('div', 'tb-end'); end.append(total, switcher);
+  const up = button('up', '‹', () => writePath(readPath().slice(0, -1)));
+  const trail = h('nav', 'trail');
+  bar.append(up, trail, find, letters, end);
+  const host = h('div'); root.append(bar, host);
+
+  /* Phones: the pinned bar shows the open path as `‹ Album › Sub-album`; every part goes up to that level. */
+  const showTrail = path => {
+    document.body.classList.toggle('deep', path.length > 0);
+    up.setAttribute('aria-label', t().up); trail.setAttribute('aria-label', t().path);
+    trail.replaceChildren();
+    path.forEach((title, i) => {
+      const name = dated({title}).name;
+      if (i) trail.append(h('i', '', '›'));
+      trail.append(i === path.length - 1 ? h('b', '', name) : button('', name, () => writePath(path.slice(0, i + 1))));
+    });
+  };
+
+  let query = '', topCtl = null, token = 0;
+  /* Every album at any depth whose own name contains the query, as a path of titles; generator order. */
+  const search = () => {
+    const q = query.trim().toLowerCase(), hits = [], has = s => s.toLowerCase().includes(q);
+    for (const a of albums) {
+      if (has(a.title)) hits.push([a.title]);
+      for (const p of a.paths) { const parts = p.split('/'); if (has(parts[parts.length - 1])) hits.push([a.title, ...parts]); }
+    }
+    return hits;
+  };
+  const showResults = hits => {
+    const list = h('ul', 'results');
+    for (const path of hits) {
+      const a = h('a'); a.href = '#/' + path.map(encodeURIComponent).join('/');
+      if (path.length > 1) a.append(h('span', 'via', path.slice(0, -1).join(' › ')));
+      a.append(h('span', 'leaf', path[path.length - 1]));
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        writePath(path); query = ''; find.value = ''; draw(true);
+      });
+      list.append(h('li')); list.lastChild.append(a);
+    }
+    host.append(list);
+  };
+  /* Open the albums named in the address bar, one level at a time. */
+  const applyPath = async scroll => {
+    const mine = ++token, path = readPath();
+    showTrail(path);
+    for (let ctl = topCtl, i = 0; ctl; i++) {
+      const rec = ctl.sync(path[i] ?? null, scroll);
+      if (!rec) return;
+      ctl = await rec.ready;
+      if (mine !== token) return;
+    }
+  };
+  const draw = scroll => {
+    const searching = query.trim() !== '';
+    host.replaceChildren(); letters.replaceChildren();
+    find.placeholder = t().find; find.setAttribute('aria-label', t().find); letters.setAttribute('aria-label', t().jump); switcher.setAttribute('aria-label', t().language);
+    for (const code in langButtons) langButtons[code].setAttribute('aria-pressed', String(code === lang));
+    if (searching) {
+      const hits = search();
+      topCtl = null; token++; showTrail([]);
+      total.textContent = t().results(hits.length);
+      if (hits.length) showResults(hits); else host.append(h('p', 'status', t().noMatch));
+      return;
+    }
+    total.textContent = t().album(albums.length);
+    topCtl = controller(0, []);
+    host.append(topCtl.grid(albums));
+    let last = '';
+    albums.forEach(a => {
+      const letter = a.title[0].toUpperCase();
+      if (letter === last) return;
+      last = letter;
+      letters.append(button('', letter, () => host.querySelector(`.grid > .tile[data-title="${CSS.escape(a.title)}"]`)?.scrollIntoView({block: 'start'})));
+    });
+    return applyPath(scroll);
+  };
+  /* Switching rebuilds the page text and reopens the open albums from the address bar, keeping the scroll position. */
+  const setLanguage = async code => {
+    if (code === lang) return;
+    lang = code;
+    try { localStorage.setItem(STORE, lang); } catch (e) { /* not remembered */ }
+    applyLanguage();
+    const y = scrollY;
+    await draw(false);
+    scrollTo(0, y);
+  };
+  find.addEventListener('input', () => { query = find.value; draw(false); });
+  window.addEventListener('hashchange', () => applyPath(true));
+  /* Escape closes the innermost open panel, unless the photo viewer is open. */
+  const depth = el => { let n = 0; for (let p = el.parentElement; p; p = p.parentElement) if (p.classList.contains('panel')) n++; return n; };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.target.matches?.('input') || document.querySelector('.nGY2Viewer')) return;
+    [...document.querySelectorAll('.panel')].sort((a, b) => depth(a) - depth(b)).pop()
+      ?.querySelector(':scope > .p-head .xbtn')?.click();
+  });
+  draw(true);
+})();
+</script>
+</main></body>
+</html>

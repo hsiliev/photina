@@ -1,0 +1,159 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/hsiliev/photina/internal/testutil"
+)
+
+func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	out, errOut := testutil.Capture(t)
+	code = Main(args, fstest.MapFS{})
+	return code, out.String(), errOut.String()
+}
+
+// setup writes a private configuration file and points PHOTINA_CONFIG at it.
+func setup(t *testing.T) (root string) {
+	t.Helper()
+	root = t.TempDir()
+	conf := "ALBUMS_DIR='" + root + "/albums'\nTHUMBNAILS_DIR='" + root + "/thumbs'\nMETADATA_DIR='" + root + "/meta'\n" +
+		"OUTPUT_DIR='" + root + "/out'\nIMAGE_EXTENSIONS=(jpg)\nVIDEO_EXTENSIONS=(mp4)\n"
+	path := filepath.Join(root, "photina.conf")
+	if err := os.WriteFile(path, []byte(conf), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PHOTINA_CONFIG", path)
+	t.Setenv("TMPDIR", root)
+	return root
+}
+
+func TestUsageErrorsExitWithStatusTwo(t *testing.T) {
+	for _, args := range [][]string{
+		{}, {"bogus"}, {"thumbnails"}, {"thumbnails", "bogus"}, {"gallery", "update", "other"}, {"gallery", "delete"},
+		{"thumbnails", "delete", "--size", "huge"}, {"thumbnails", "delete", "--size"}, {"thumbnails", "delete", "a", "b"},
+		{"images", "duplicates"}, {"images", "split-by-year"}, {"images", "fix-names"}, {"metadata", "delete"},
+		{"thumbnails", "disk-usage", "--bogus"}, {"completion", "fish"},
+	} {
+		if code, _, stderr := run(t, args...); code != 2 || !strings.Contains(stderr, "sage") {
+			t.Errorf("%v: code %d, stderr %q", args, code, stderr)
+		}
+	}
+	if code, out, _ := run(t, "--help"); code != 0 || !strings.Contains(out, "photina thumbnails") && !strings.Contains(out, "thumbnails update") {
+		t.Errorf("--help: %d %q", code, out)
+	}
+}
+
+func TestMissingConfigurationIsAnError(t *testing.T) {
+	t.Setenv("PHOTINA_CONFIG", filepath.Join(t.TempDir(), "none.conf"))
+	if code, _, stderr := run(t, "thumbnails", "check"); code != 1 || !strings.Contains(stderr, "configuration file does not exist") {
+		t.Errorf("code %d, stderr %q", code, stderr)
+	}
+}
+
+func TestThumbnailsAndMetadataDeleteAreIndependent(t *testing.T) {
+	root := setup(t)
+	for _, d := range []string{"thumbs", "meta"} {
+		testutil.Write(t, filepath.Join(root, d, "A", "f"), "x")
+		testutil.Write(t, filepath.Join(root, d, "B", "f"), "x")
+	}
+	if code, _, stderr := run(t, "metadata", "delete", "A"); code != 0 {
+		t.Fatalf("code %d %s", code, stderr)
+	}
+	if testutil.Exists(filepath.Join(root, "meta", "A")) || !testutil.Exists(filepath.Join(root, "meta", "B", "f")) || !testutil.Exists(filepath.Join(root, "thumbs", "A", "f")) {
+		t.Error("metadata delete must touch only that album's metadata")
+	}
+	if code, _, _ := run(t, "thumbnails", "delete", "all"); code != 0 || testutil.Exists(filepath.Join(root, "thumbs")) || !testutil.Exists(filepath.Join(root, "meta", "B", "f")) {
+		t.Error("thumbnails delete all must keep the metadata")
+	}
+	if code, _, stderr := run(t, "metadata", "delete", "../x"); code != 1 || !strings.Contains(stderr, "must stay inside") {
+		t.Errorf("traversal: %d %s", code, stderr)
+	}
+	if code, _, _ := run(t, "metadata", "delete", "all"); code != 0 || testutil.Exists(filepath.Join(root, "meta")) {
+		t.Error("metadata delete all")
+	}
+}
+
+func TestThumbnailsDeleteBySize(t *testing.T) {
+	root := setup(t)
+	for _, f := range []string{"p.jpg.webp", "p.jpg_xs.webp", "p.jpg_la.webp"} {
+		testutil.Write(t, filepath.Join(root, "thumbs", "A", f), "x")
+	}
+	if code, out, _ := run(t, "thumbnails", "delete", "--dry-run", "--size", "xs,la"); code != 0 || !strings.Contains(out, "Would delete") || !testutil.Exists(filepath.Join(root, "thumbs", "A", "p.jpg_xs.webp")) {
+		t.Errorf("dry run: %d %s", code, out)
+	}
+	if code, _, _ := run(t, "thumbnails", "delete", "--size", "xs", "--size", "la"); code != 0 {
+		t.Fatal("delete failed")
+	}
+	if testutil.Exists(filepath.Join(root, "thumbs", "A", "p.jpg_xs.webp")) || !testutil.Exists(filepath.Join(root, "thumbs", "A", "p.jpg.webp")) {
+		t.Error("only the chosen sizes may go")
+	}
+	if code, _, _ := run(t, "thumbnails", "delete", "--size", "xs", "A"); code != 2 {
+		t.Error("--size cannot be combined with an album")
+	}
+}
+
+func TestGalleryDelete(t *testing.T) {
+	root := setup(t)
+	testutil.Write(t, filepath.Join(root, "out", "admin", "index.html"), "x")
+	testutil.Write(t, filepath.Join(root, "out", "guest", "index.html"), "x")
+	if code, _, _ := run(t, "gallery", "delete", "admin"); code != 0 || testutil.Exists(filepath.Join(root, "out", "admin")) || !testutil.Exists(filepath.Join(root, "out", "guest", "index.html")) {
+		t.Error("only the admin output may be deleted")
+	}
+	if code, out, _ := run(t, "gallery", "delete", "admin"); code != 0 || !strings.Contains(out, "gallery does not exist") {
+		t.Errorf("repeat: %d %s", code, out)
+	}
+}
+
+func TestCheckAndDiskUsageNeedAlbumsAndThumbnails(t *testing.T) {
+	root := setup(t)
+	if code, _, stderr := run(t, "thumbnails", "check"); code != 1 || !strings.Contains(stderr, "albums directory does not exist") {
+		t.Errorf("check: %d %s", code, stderr)
+	}
+	if code, _, stderr := run(t, "thumbnails", "disk-usage"); code != 1 || !strings.Contains(stderr, "thumbnails directory does not exist") {
+		t.Errorf("disk-usage: %d %s", code, stderr)
+	}
+	testutil.Write(t, filepath.Join(root, "albums", "A", "p.jpg"), "x")
+	if code, out, _ := run(t, "thumbnails", "check"); code != 1 || !strings.Contains(out, "Missing thumbnail: A/p.jpg.webp") {
+		t.Errorf("check: %d %s", code, out)
+	}
+}
+
+func TestCompletion(t *testing.T) {
+	if code, out, _ := run(t, "completion"); code != 0 || !strings.Contains(out, `eval "$(photina completion bash)"`) {
+		t.Errorf("help: %d %s", code, out)
+	}
+	_, script, _ := run(t, "completion", "bash")
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not installed")
+	}
+	check := exec.Command("bash", "-n")
+	check.Stdin = strings.NewReader(script)
+	if out, err := check.CombinedOutput(); err != nil {
+		t.Fatalf("the script has a syntax error: %s", out)
+	}
+	// Drive the completion function the way bash would.
+	driver := script + `
+COMP_WORDS=(photina thumbnails de) COMP_CWORD=2; _photina; echo "${COMPREPLY[*]}"
+COMP_WORDS=(photina thumbnails delete --size '') COMP_CWORD=4; _photina; echo "${COMPREPLY[*]}"
+COMP_WORDS=(photina images '') COMP_CWORD=2; _photina; echo "${COMPREPLY[*]}"
+`
+	cmd := exec.Command("bash")
+	cmd.Stdin = strings.NewReader(driver)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "delete\nxs sm me la xl\nduplicates fix-names split-by-year\n"
+	if string(out) != want {
+		t.Errorf("completions = %q, want %q", out, want)
+	}
+	if _, zsh, _ := run(t, "completion", "zsh"); !strings.HasPrefix(zsh, "autoload -U +X bashcompinit") {
+		t.Error("the zsh script must load bashcompinit first")
+	}
+}
