@@ -10,8 +10,8 @@ usage() {
 Usage: update.sh [--no-pull]
 
 Pull the latest changes of this repository (git pull --rebase when a
-fast-forward is not possible; skip with --no-pull), download the compiled binary for this
-machine from the matching GitHub release (checksum verified), link ./photina into ${PHOTINA_BIN_DIR:-/usr/local/bin}, and
+fast-forward is not possible; skip with --no-pull), download the latest released binary for this
+machine (checksum verified; warns when the checkout is not that release), link ./photina into ${PHOTINA_BIN_DIR:-/usr/local/bin}, and
 refresh Photina's managed Caddy configuration ("photina caddy update").
 EOF
 }
@@ -35,10 +35,10 @@ if (( pull )); then
   exec "$script_dir/update.sh" --no-pull
 fi
 
-# The binaries are not in git: download the one for this machine from the
-# GitHub release that matches this checkout (its tag, else the latest release).
+# The binaries are not in git: always download the LATEST release for this
+# machine, and warn when the checked-out sources are not that release.
 download_binary() {
-  local arch name base tag slug tmp
+  local arch name base tag slug tmp checkout
   case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
@@ -51,12 +51,21 @@ download_binary() {
   if [[ -n ${PHOTINA_RELEASE_URL:-} ]]; then  # testing/mirror override
     tag=custom
     base=$PHOTINA_RELEASE_URL
-  elif tag=$(git -C "$repo_dir" describe --tags --exact-match 2>/dev/null); then
-    base="https://github.com/$slug/releases/download/$tag"
   else
-    tag=latest
-    base="https://github.com/$slug/releases/latest/download"
-    echo "warning: this checkout is not at a release tag; using the latest release, which may not match the sources" >&2
+    # /releases/latest redirects to /releases/tag/<tag>.
+    tag=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$slug/releases/latest" 2>/dev/null || true)
+    tag=${tag##*/}
+    if [[ -z $tag || $tag == latest ]]; then
+      tag=latest
+      base="https://github.com/$slug/releases/latest/download"
+    else
+      base="https://github.com/$slug/releases/download/$tag"
+    fi
+    checkout=$(git -C "$repo_dir" describe --tags --exact-match 2>/dev/null || true)
+    if [[ $tag != latest && $checkout != "$tag" ]]; then
+      echo "warning: the sources and the binary do not match: the binary is release $tag, the checkout is ${checkout:-$(git -C "$repo_dir" describe --tags --always 2>/dev/null || echo unknown)}." >&2
+      echo "warning: check out $tag (git checkout $tag) or pull the matching branch, or build the binary with ./build.sh." >&2
+    fi
   fi
   tmp=$(mktemp -d)
   echo "Downloading $name ($tag) from $slug"

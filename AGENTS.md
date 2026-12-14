@@ -43,8 +43,8 @@ ffmpeg do image/video work, as external programs.
 ```text
 photina                   launcher script: runs photina-linux-<arch> for this machine
 photina-linux-amd64,      compiled binaries, NOT in git (git-ignored). scripts/update.sh
-photina-linux-arm64       downloads them from the GitHub release matching the checkout
-                          (checksum verified); machines are x86_64 and aarch64.
+photina-linux-arm64       downloads the LATEST release (checksum verified) and warns when
+                          the checkout is not that tag; machines are x86_64 and aarch64.
 build.sh                  builds both binaries from src/ for local use
 scripts/install.sh,        setup; scripts/update.sh pulls the repo (like ../hermes and ../ilios),
                           downloads the binary, links ./photina into /usr/local/bin,

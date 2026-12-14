@@ -11,9 +11,10 @@ Photina can be co-hosted with other projects like [Hermes](https://github.com/hs
 
 Clone the repository and use it directly. The compiled Linux binaries
 (`photina-linux-amd64` for x86_64, `photina-linux-arm64` for aarch64) are not
-in git: `scripts/update.sh` downloads the one for the machine from the GitHub
-release that matches the checked-out tag (else the latest release) and
-verifies its SHA-256 checksum. The `photina` launcher in the repository root
+in git: `scripts/update.sh` downloads the one for the machine from the latest GitHub
+release and verifies its SHA-256 checksum. If the checked-out sources are not
+that release (a branch, or an older tag), it warns that the sources and the
+binary do not match. The `photina` launcher in the repository root
 runs it; no Go is needed. The binary reads its page templates from
 `src/templates` and `src/assets` in the clone, so keep it in the repository
 root.

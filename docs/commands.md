@@ -139,10 +139,12 @@ photina completion [bash|zsh]
 - `./scripts/update.sh [--no-pull]` first updates the repository like the sibling
   Hermes and Ilios updaters (`git fetch --all --prune`, `git pull --ff-only`,
   else `git pull --rebase`; then it re-runs itself with `--no-pull` because
-  the pull may have replaced the script), then downloads the binary for this machine from the release matching the
-  checked-out tag (else the latest; `PHOTINA_REPO` and `PHOTINA_RELEASE_URL`
-  override the source, the SHA-256 must match, an existing binary is kept if
-  the download fails), links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
+  the pull may have replaced the script), then downloads the binary for this machine from the **latest** GitHub
+  release (the tag comes from the `/releases/latest` redirect), verifies its
+  SHA-256 against `SHA256SUMS`, and warns "the sources and the binary do not
+  match" when the checkout is not exactly that tag. `PHOTINA_REPO` and
+  `PHOTINA_RELEASE_URL` override the source; an existing binary is kept if the
+  download fails. It links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
   `src/templates/Caddyfile.template`, `src/internal/caddy`) and reloads Caddy
   without regenerating galleries. Gallery generation also does this.
 - `photina images duplicates check` reads all `METADATA_DIR/**/md5sums.txt` manifests
