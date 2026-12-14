@@ -7,15 +7,32 @@ Directory-first, [nanogallery](https://nanogallery2.nanostudio.org/) based, stat
 
 Photina can be co-hosted with other projects like [Hermes](https://github.com/hsiliev/hermes), or run independently.
 
-## Configure
+## Install
 
-On Ubuntu, install the required tools with:
+Clone the repository and use it directly. It contains compiled Linux binaries
+for x86_64 and aarch64 (`photina-linux-amd64`, `photina-linux-arm64`) and a
+`photina` launcher that runs the one matching the machine; no Go is needed.
+The binary reads its page templates from `src/templates` and `src/assets` in
+the clone, so keep it in the repository root.
 
 ```bash
-./scripts/install.sh
+git clone https://github.com/hsiliev/photina.git
+cd photina
+./scripts/install.sh     # Ubuntu: dependencies, Caddy, default configuration
+./scripts/update.sh      # links photina into /usr/local/bin, refreshes Caddy
 ```
 
-The installer creates `/etc/photina/photina.conf` from
+Photina uses ImageMagick, `exiftool`, `ffmpeg` and `ffmpegthumbnailer`
+(installed by `install.sh`), and Caddy for serving. A `photina-linux.tar.gz`
+with both binaries, the launcher and `src/templates` + `src/assets` is
+attached to each release.
+
+To build from source (Go 1.22+), run `./build.sh` and commit the new binaries;
+`go test ./...` runs the tests. See `docs/validation.md`.
+
+## Configure
+
+`install.sh` creates `/etc/photina/photina.conf` from
 `src/templates/photina.conf.template` if that file does not already exist. Edit
 `/etc/photina/photina.conf` and set the
 folders, Caddy address, and passwords. The example configuration uses:
@@ -32,7 +49,9 @@ Image and video extensions can also be adjusted in
 `/etc/photina/photina.conf`. `HOST` and `PORT` default to `localhost` and `443`;
 set them in the configuration to override those defaults.
 
-Keep the passwords in `/etc/photina/photina.conf` private.
+Keep the passwords in `/etc/photina/photina.conf` private (mode 600; Photina
+warns otherwise). The file uses Bash-style `KEY=value` lines and arrays but is
+only parsed, never executed: `$(...)` and backticks are rejected.
 
 To limit guest access, add album paths to `GUEST_ALBUMS`. Nested album paths
 are supported, for example:
@@ -59,7 +78,6 @@ GUEST_ALBUMS=(
   "Greece/Θεσσαλονίκη"
   "Sadovetz"
 )
-
 ```
 
 Regenerate one output independently when needed:
@@ -101,7 +119,7 @@ size (`xs`, `sm`, `me`, `la`, `xl`), and web videos, plus a total. Add
 
 ## Update the gallery
 
-When media is added or removed, run both gallery generators:
+When media is added or removed, update the caches and both galleries:
 
 ```bash
 photina thumbnails update
@@ -123,8 +141,8 @@ configuration, without regenerating gallery output:
 ```bash
 ./scripts/update.sh              # git pull first, link photina, refresh Caddy
 ./scripts/update.sh --no-pull    # skip the pull
+photina caddy update             # only refresh and reload Caddy
 ```
-
 
 ## Recreate generated data
 
@@ -161,7 +179,7 @@ photina gallery update guest
 
 ## Duplicate management
 
-Thumbnail updates create an `md5sums.txt` manifest for each album under the
+`photina metadata update` creates an `md5sums.txt` manifest for each album under the
 configured metadata directory. The manifests contain checksums for the
 album's images and videos, using paths relative to that album.
 
@@ -191,7 +209,7 @@ run:
 photina images split-by-year /mnt/gallery/album/Flowers
 ```
 
-The script reads `DateTimeOriginal` first, then creation-date EXIF tags. It
+The command reads `DateTimeOriginal` first, then creation-date EXIF tags. It
 processes images directly inside the supplied directory, leaves images without
 a usable year in place, and overwrites same-named files already in a year
 directory.
@@ -221,7 +239,7 @@ characters SMB cannot hold (`\ : * ? " < > |` and control characters) are
 listed as `forbidden` but not renamed. The exit status is 1 if anything was
 skipped, forbidden or mangled. A name the server cannot represent (for
 example one ending in a space) appears on an SMB mount only as an unopenable
-alias such as `2KT24Y~W`. The script lists these as `mangled`, but the real
+alias such as `2KT24Y~W`. The command lists these as `mangled`, but the real
 name is invisible through that mount: run `photina images fix-names` against an FTP/SFTP
 view of the same directory, or on the server's own filesystem, to rename
 them. Run `photina thumbnails update` afterwards so renamed media get new
@@ -230,12 +248,13 @@ thumbnails.
 ## Gallery behaviour
 
 The gallery is in Bulgarian by default; the `БГ | EN` switch in the top bar
-changes the interface language and is remembered in the browser. It starts with a grid of album covers. Select a cover to open that
+changes the interface language and is remembered in the browser. It starts
+with a grid of album covers. Select a cover to open that
 album as a panel under its row; nested folders appear as covers inside the
 panel (grouped by year when their names start with a date). Previous and Next
 in the panel header move between neighbouring albums, the address bar follows
 the open album so Back and shared links work, and the pinned search box and
-letter strip make large libraries easy to scan. 
+letter strip make large libraries easy to scan.
 Images within an album are sorted from oldest to newest using their
 `DateTimeOriginal` EXIF value. Images without a usable date appear last.
 
@@ -249,6 +268,7 @@ Thumbnail URLs include a file timestamp query parameter so regenerated
 thumbnails receive a new cache key safely.
 
 ### Album thumbnails
-To choose an album preview, place an image named `album.jpg` directly in that 
+
+To choose an album preview, place an image named `album.jpg` directly in that
 album’s folder. It is converted to a thumbnail and used as the album preview.
 When no `album.jpg` exists, the first available image is used as a fallback.
