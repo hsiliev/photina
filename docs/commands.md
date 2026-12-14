@@ -7,10 +7,10 @@ the project notes in [AGENTS.md](../AGENTS.md); keep both in sync.
 
 `photina` is one static Go binary per architecture (`src/main.go`, stdlib
 only). The repository root holds the compiled `photina-linux-amd64` and
-`photina-linux-arm64` (built by `./build.sh`, committed so a clone works
-without Go) and the `./photina` launcher script, which runs the one matching
-`uname -m` (x86_64 or aarch64). CI builds both and attaches one tarball (both binaries,
-launcher, `src/templates`, `src/assets`) to a GitHub release on `v*` tags. `scripts/update.sh` links `./photina` into
+`photina-linux-arm64` (git-ignored; downloaded by `scripts/update.sh` or built
+by `./build.sh`) and the `./photina` launcher script, which runs the one matching
+`uname -m` (x86_64 or aarch64). CI builds both and attaches them with `SHA256SUMS` to a GitHub release on
+`v*` tags. `scripts/update.sh` links `./photina` into
 `/usr/local/bin`. `src/main.go` reads `src/templates/` and `src/assets/` from disk (next to the binary after resolving symlinks, or `PHOTINA_SRC`) and hands them to
 `src/internal/cli`, which dispatches the commands. Path traversal, parallel
 workers, MD5/cksum, JSON and locking are Go; only ImageMagick (`magick` or
@@ -136,7 +136,10 @@ photina completion [bash|zsh]
 - `./scripts/update.sh [--no-pull]` first updates the repository like the sibling
   Hermes and Ilios updaters (`git fetch --all --prune`, `git pull --ff-only`,
   else `git pull --rebase`; then it re-runs itself with `--no-pull` because
-  the pull may have replaced the script), then links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
+  the pull may have replaced the script), then downloads the binary for this machine from the release matching the
+  checked-out tag (else the latest; `PHOTINA_REPO` and `PHOTINA_RELEASE_URL`
+  override the source, the SHA-256 must match, an existing binary is kept if
+  the download fails), links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
   `src/templates/Caddyfile.template`, `src/internal/caddy`) and reloads Caddy
   without regenerating galleries. Gallery generation also does this.
 - `photina images duplicates check` reads all `METADATA_DIR/**/md5sums.txt` manifests

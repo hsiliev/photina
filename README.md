@@ -9,26 +9,29 @@ Photina can be co-hosted with other projects like [Hermes](https://github.com/hs
 
 ## Install
 
-Clone the repository and use it directly. It contains compiled Linux binaries
-for x86_64 and aarch64 (`photina-linux-amd64`, `photina-linux-arm64`) and a
-`photina` launcher that runs the one matching the machine; no Go is needed.
-The binary reads its page templates from `src/templates` and `src/assets` in
-the clone, so keep it in the repository root.
+Clone the repository and use it directly. The compiled Linux binaries
+(`photina-linux-amd64` for x86_64, `photina-linux-arm64` for aarch64) are not
+in git: `scripts/update.sh` downloads the one for the machine from the GitHub
+release that matches the checked-out tag (else the latest release) and
+verifies its SHA-256 checksum. The `photina` launcher in the repository root
+runs it; no Go is needed. The binary reads its page templates from
+`src/templates` and `src/assets` in the clone, so keep it in the repository
+root.
 
 ```bash
 git clone https://github.com/hsiliev/photina.git
 cd photina
 ./scripts/install.sh     # Ubuntu: dependencies, Caddy, default configuration
-./scripts/update.sh      # links photina into /usr/local/bin, refreshes Caddy
+./scripts/update.sh      # downloads the binary, links photina into /usr/local/bin, refreshes Caddy
 ```
 
 Photina uses ImageMagick, `exiftool`, `ffmpeg` and `ffmpegthumbnailer`
-(installed by `install.sh`), and Caddy for serving. A `photina-linux.tar.gz`
-with both binaries, the launcher and `src/templates` + `src/assets` is
-attached to each release.
+(installed by `install.sh`), and Caddy for serving. Each `v*` tag release has
+`photina-linux-amd64`, `photina-linux-arm64` and `SHA256SUMS`.
 
-To build from source (Go 1.22+), run `./build.sh` and commit the new binaries;
-`go test ./...` runs the tests. See `docs/validation.md`.
+To build from source instead (Go 1.22+), run `./build.sh` (writes both
+binaries to the repository root, git-ignored); `go test ./...` runs the tests.
+See `docs/validation.md`.
 
 ## Configure
 
@@ -139,7 +142,7 @@ To pull the latest Photina changes and update only the managed Caddy
 configuration, without regenerating gallery output:
 
 ```bash
-./scripts/update.sh              # git pull first, link photina, refresh Caddy
+./scripts/update.sh              # git pull, download the binary, link photina, refresh Caddy
 ./scripts/update.sh --no-pull    # skip the pull
 photina caddy update             # only refresh and reload Caddy
 ```

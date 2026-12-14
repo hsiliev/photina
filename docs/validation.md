@@ -18,9 +18,9 @@ git diff --check
 ./build.sh && ./photina gallery update other   # exits 2
 ```
 
-Run Go commands from the repository root (the module root; `go.mod` is there). `./build.sh` rebuilds the
-committed binaries `photina-linux-amd64` and `photina-linux-arm64`; commit
-them together with the source change that needs them.
+Run Go commands from the repository root (the module root; `go.mod` is there). `./build.sh` builds
+`photina-linux-amd64` and `photina-linux-arm64` into the root; they are
+git-ignored, releases carry them.
 
 Tests skip themselves when an external tool is missing: `exiftool` for the
 metadata and split-by-year tests, ImageMagick (`magick` or `convert`) for the
@@ -93,8 +93,9 @@ syntax checks, and `git diff --check` passed.
 
 `.github/workflows/ci.yml`: `test` (shellcheck of the shell scripts,
 `gofmt`, `go vet`, `go test -race` with exiftool, ImageMagick and ffmpeg
-installed), `build` (runs `./build.sh`, warns when the committed binaries differ from a
-fresh build, uploads both binaries) and `release` (one `photina-linux.tar.gz` with both architectures, the launcher, `src/templates` and `src/assets`, on `v*` tags).
+installed), `build` (runs `./build.sh`, writes `SHA256SUMS`, uploads both binaries) and
+`release` (attaches both binaries and `SHA256SUMS` to a GitHub release on `v*`
+tags).
 
 ## Quality tools
 

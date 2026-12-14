@@ -19,3 +19,6 @@ go.work.sum
 
 .metrics/
 target/
+
+# Compiled binaries come from GitHub releases (scripts/update.sh) or ./build.sh
+/photina-linux-*

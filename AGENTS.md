@@ -42,14 +42,15 @@ ffmpeg do image/video work, as external programs.
 
 ```text
 photina                   launcher script: runs photina-linux-<arch> for this machine
-photina-linux-amd64,      compiled binaries, COMMITTED (the repo is cloned and used
-photina-linux-arm64       directly; machines are x86_64 and aarch64). Rebuild with
-                          ./build.sh and commit them with every source change.
-build.sh                  builds both binaries from src/
+photina-linux-amd64,      compiled binaries, NOT in git (git-ignored). scripts/update.sh
+photina-linux-arm64       downloads them from the GitHub release matching the checkout
+                          (checksum verified); machines are x86_64 and aarch64.
+build.sh                  builds both binaries from src/ for local use
 scripts/install.sh,        setup; scripts/update.sh pulls the repo (like ../hermes and ../ilios),
-                          links ./photina into /usr/local/bin, runs `photina caddy update`
+                          downloads the binary, links ./photina into /usr/local/bin,
+                          runs `photina caddy update`
 .github/workflows/ci.yml  test (gofmt, vet, -race tests, shellcheck), build both
-                          architectures, one release with both on v* tags
+                          architectures, release with both binaries + SHA256SUMS on v* tags
 go.mod                    the Go module (root; run go commands here)
 src/                      Go sources and the files read at run time
   main.go                 finds src/ next to the binary (or PHOTINA_SRC), calls cli.Main
@@ -104,7 +105,7 @@ directories must lie outside `ALBUMS_DIR`.
 
 Runtime dependencies: ImageMagick (`magick` or `convert`), `exiftool`,
 `ffmpeg`, `ffmpegthumbnailer`, and `caddy`/`sudo`/`systemctl` for serving. No
-Go is needed to run (binaries are committed). Building and testing need Go 1.22+
+Go is needed to run (binaries come from releases). Building and testing need Go 1.22+
 (IntelliJ's copy: `~/go/go1.27.5/bin`); tests also use `shellcheck` in CI only.
 
 ## Invariants of the port

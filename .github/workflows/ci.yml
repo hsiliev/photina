@@ -37,19 +37,15 @@ jobs:
           go-version-file: go.mod
       - name: Build linux/amd64 and linux/arm64
         run: ./build.sh
-      - name: The committed binaries must match the sources
-        run: |
-          git diff --quiet -- photina-linux-amd64 photina-linux-arm64 \
-            || echo '::warning::the committed binaries differ from a fresh build; run ./build.sh and commit them'
-      - name: Package (binaries for both architectures plus src/templates and src/assets)
-        run: |
-          mkdir -p dist
-          tar czf dist/photina-linux.tar.gz photina photina-linux-amd64 photina-linux-arm64 \
-            src/templates src/assets
+      - name: Checksums
+        run: sha256sum photina-linux-amd64 photina-linux-arm64 > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: photina-linux
-          path: dist/photina-linux.tar.gz
+          path: |
+            photina-linux-amd64
+            photina-linux-arm64
+            SHA256SUMS
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -64,4 +60,7 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/photina-linux.tar.gz
+          files: |
+            dist/photina-linux-amd64
+            dist/photina-linux-arm64
+            dist/SHA256SUMS
