@@ -1,0 +1,12 @@
+#!/bin/sh
+# Launcher: runs the compiled binary that matches this machine, so a plain
+# clone of the repository works on x86_64 and aarch64 Linux.
+here=$(dirname -- "$(readlink -f -- "$0")")
+case "$(uname -m)" in
+  x86_64|amd64) arch=amd64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) echo "photina: unsupported architecture $(uname -m)" >&2; exit 1 ;;
+esac
+bin="$here/photina-linux-$arch"
+[ -x "$bin" ] || { echo "photina: $bin is missing; run ./build.sh" >&2; exit 1; }
+exec "$bin" "$@"
