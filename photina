@@ -1,10 +1,5 @@
 #!/bin/sh
-# Launcher: runs the compiled binary that matches this machine and checks it
-# first. scripts/update.sh (release download) and build.sh (local build) record
-# the binary's SHA-256 and origin in <binary>.release; a binary whose hash
-# differs from that record (corrupt, replaced or half-written) is not run.
-# A binary from another release than the checked-out tag only gets a warning.
-# PHOTINA_SKIP_VERIFY=1 turns the checks off.
+# Launcher: runs the compiled binary that matches this machine.
 here=$(dirname -- "$(readlink -f -- "$0")")
 case "$(uname -m)" in
   x86_64|amd64) arch=amd64 ;;
@@ -16,24 +11,5 @@ if [ ! -x "$bin" ]; then
   echo "photina: no binary for $arch yet ($bin); binaries are not stored in git." >&2
   echo "Run \"$here/scripts/update.sh\" to download it from the GitHub release (or ./build.sh with Go installed)." >&2
   exit 1
-fi
-
-if [ -z "${PHOTINA_SKIP_VERIFY:-}" ] && command -v sha256sum >/dev/null 2>&1; then
-  record="$bin.release"
-  if [ -f "$record" ]; then
-    expected=$(sed -n '1s/ .*//p' "$record")
-    actual=$(sha256sum "$bin" | sed 's/ .*//')
-    if [ "$expected" != "$actual" ]; then
-      echo "photina: $bin does not match its recorded checksum; run scripts/update.sh to download it again" >&2
-      exit 1
-    fi
-    recorded=$(sed -n 's/^tag=//p' "$record")
-    current=$(git -C "$here" describe --tags --exact-match 2>/dev/null || true)
-    if [ -n "$current" ] && [ "$recorded" != "$current" ] && [ "$recorded" != local ] && [ "$recorded" != custom ]; then
-      echo "photina: warning: the binary is from $recorded but this checkout is $current; run scripts/update.sh" >&2
-    fi
-  else
-    echo "photina: warning: $bin has no .release record, so it cannot be verified; run scripts/update.sh" >&2
-  fi
 fi
 exec "$bin" "$@"
