@@ -12,13 +12,13 @@ PATH=$HOME/go/go1.27.5/bin:$PATH` if Go is not on the PATH). Keep the code
 Useful checks:
 
 ```bash
-(cd src && test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...)
+test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
 bash -n scripts/install.sh scripts/update.sh build.sh && shellcheck install.sh update.sh build.sh photina
 git diff --check
 ./build.sh && ./photina gallery update other   # exits 2
 ```
 
-Run Go commands from `src/` (the module root). `./build.sh` rebuilds the
+Run Go commands from the repository root (the module root; `go.mod` is there). `./build.sh` rebuilds the
 committed binaries `photina-linux-amd64` and `photina-linux-arm64`; commit
 them together with the source change that needs them.
 
@@ -48,7 +48,7 @@ per-breakpoint sources, EXIF ordering, stale fragments, previews, `&` names),
 (duplicates check/eliminate, split-by-year, fix-names) and `cli` (exit codes,
 deletes, completion script run in real bash).
 
-The inline JavaScript can be extracted from `src/templates/index.html.template`
+The inline JavaScript can be extracted from `templates/index.html.template`
 and checked with `node --check`. Focused tests should generate temporary
 three-level album trees and verify that fragments contain only immediate child
 records (with correct album/photo counts, no `<details>`), that the index list

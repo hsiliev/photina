@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Capture redirects ui output into buffers for the duration of the test.

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hsiliev/photina/internal/lock"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/lock"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 const usageText = `Usage: photina COMMAND ACTION [ARGUMENTS]

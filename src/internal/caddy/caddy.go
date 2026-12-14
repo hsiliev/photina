@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 const (

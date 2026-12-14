@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Human formats a byte count du -h style (1024-based, one decimal).

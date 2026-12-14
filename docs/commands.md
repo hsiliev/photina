@@ -11,7 +11,7 @@ only). The repository root holds the compiled `photina-linux-amd64` and
 without Go) and the `./photina` launcher script, which runs the one matching
 `uname -m` (x86_64 or aarch64). CI builds both and attaches them to a single
 GitHub release on `v*` tags. `scripts/update.sh` links `./photina` into
-`/usr/local/bin`. `src/main.go` embeds `src/templates/` and `src/assets/` and hands them to
+`/usr/local/bin`. `embed.go` (repository root) embeds `templates/` and `assets/`, `src/main.go` hands them to
 `src/internal/cli`, which dispatches the commands. Path traversal, parallel
 workers, MD5/cksum, JSON and locking are Go; only ImageMagick (`magick` or
 `convert`), `ffmpeg`, `ffmpegthumbnailer`, `exiftool`, `caddy` (password
@@ -137,7 +137,7 @@ photina completion [bash|zsh]
   Hermes and Ilios updaters (`git fetch --all --prune`, `git pull --ff-only`,
   else `git pull --rebase`; then it re-runs itself with `--no-pull` because
   the pull may have replaced the script), then links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
-  `src/templates/Caddyfile.template`, `src/internal/caddy`) and reloads Caddy
+  `templates/Caddyfile.template`, `src/internal/caddy`) and reloads Caddy
   without regenerating galleries. Gallery generation also does this.
 - `photina images duplicates check` reads all `METADATA_DIR/**/md5sums.txt` manifests
   and lists files sharing an MD5; exits 1 if duplicates exist. It never

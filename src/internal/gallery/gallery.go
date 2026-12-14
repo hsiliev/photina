@@ -19,11 +19,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/hsiliev/photina/internal/cache"
-	"github.com/hsiliev/photina/internal/cksum"
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/metadata"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/cache"
+	"github.com/hsiliev/photina/src/internal/cksum"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/metadata"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // FragmentVersion identifies the fragment markup and NanoGallery options.

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/hsiliev/photina/internal/cksum"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/cksum"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Kind of lock: "cache" protects the thumbnail and metadata caches (keyed by

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 func TestAlbumsRunsStepOnAlbumsWithMediaAndCollectsFailures(t *testing.T) {

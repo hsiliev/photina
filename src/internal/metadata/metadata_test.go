@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 func TestParseReadsGroupedTags(t *testing.T) {

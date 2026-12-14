@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Set is a set of expected file paths.

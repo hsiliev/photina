@@ -6,15 +6,12 @@
 package main
 
 import (
-	"embed"
 	"os"
 
-	"github.com/hsiliev/photina/internal/cli"
+	"github.com/hsiliev/photina"
+	"github.com/hsiliev/photina/src/internal/cli"
 )
 
-//go:embed templates assets
-var files embed.FS
-
 func main() {
-	os.Exit(cli.Main(os.Args[1:], files))
+	os.Exit(cli.Main(os.Args[1:], photina.Files))
 }

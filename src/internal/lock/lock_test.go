@@ -6,7 +6,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 func TestHeldLockWarnsAndFails(t *testing.T) {

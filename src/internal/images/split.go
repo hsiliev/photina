@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // splitExtensions are the image extensions split-by-year handles; like the

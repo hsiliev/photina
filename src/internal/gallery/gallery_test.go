@@ -8,8 +8,8 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 // assets is a minimal template set with the same placeholders as the real one.

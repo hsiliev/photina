@@ -1,6 +1,6 @@
 package cli
 
-import "github.com/hsiliev/photina/internal/ui"
+import "github.com/hsiliev/photina/src/internal/ui"
 
 const completionHelp = `Tab completion for photina
 

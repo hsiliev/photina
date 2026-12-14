@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Step processes one album: its name (relative path), its directory and its

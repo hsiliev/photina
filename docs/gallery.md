@@ -55,7 +55,7 @@ The index and current fragments are generated afterward.
 
 Generated fragments are intentionally shallow: a fragment contains the
 current album's own image gallery and one hidden record per immediate child
-album. A record is `src/templates/gallery/album-child.html`:
+album. A record is `templates/gallery/album-child.html`:
 
 ```html
 <div class="album-child" hidden data-url="…" data-thumb="…" data-albums="N" data-photos="M" data-title="…"></div>
@@ -74,7 +74,7 @@ media, `{"title","thumbnail","albums","photos":0,"children":[…]}` for parents
 
 ## Browser page (welcome page and album panels)
 
-`src/templates/index.html.template` renders the album list as a grid of cover
+`templates/index.html.template` renders the album list as a grid of cover
 tiles (cyanotype palette; Literata and Onest from Google Fonts with system
 fallbacks, like the existing NanoGallery CDN assets).
 
@@ -167,7 +167,7 @@ The page is Bulgarian by default and can be switched to English with the
 `aria-pressed`). The choice is stored in `localStorage` (`photina-language`,
 only `en` is stored as non-default) and sets `<html lang>` and the page title;
 there is no browser-language detection. All strings live in the `STRINGS`
-dictionary in `src/templates/index.html.template`: page text, Bulgarian plural
+dictionary in `templates/index.html.template`: page text, Bulgarian plural
 forms (1 албум / 2 албума, 1 снимка / 5 снимки), short month names for tile
 dates, and the photo viewer's info labels (Camera, Lens, Flash, Focal length,
 Aperture, Exposure, ISO, Date, Location). Album names come from folder names

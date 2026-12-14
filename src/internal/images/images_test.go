@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 const hashA = "11111111111111111111111111111111"

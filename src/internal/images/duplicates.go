@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 func manifests(metadataDir string) []string {

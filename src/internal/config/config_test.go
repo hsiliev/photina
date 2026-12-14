@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 func TestParseTemplateStyleFile(t *testing.T) {

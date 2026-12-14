@@ -9,10 +9,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/hsiliev/photina/internal/cache"
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/scan"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/cache"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/scan"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // Options configure Update.

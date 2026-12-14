@@ -8,16 +8,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hsiliev/photina/internal/cache"
-	"github.com/hsiliev/photina/internal/caddy"
-	"github.com/hsiliev/photina/internal/config"
-	"github.com/hsiliev/photina/internal/gallery"
-	"github.com/hsiliev/photina/internal/images"
-	"github.com/hsiliev/photina/internal/lock"
-	"github.com/hsiliev/photina/internal/media"
-	"github.com/hsiliev/photina/internal/metadata"
-	"github.com/hsiliev/photina/internal/thumbs"
-	"github.com/hsiliev/photina/internal/ui"
+	"github.com/hsiliev/photina/src/internal/cache"
+	"github.com/hsiliev/photina/src/internal/caddy"
+	"github.com/hsiliev/photina/src/internal/config"
+	"github.com/hsiliev/photina/src/internal/gallery"
+	"github.com/hsiliev/photina/src/internal/images"
+	"github.com/hsiliev/photina/src/internal/lock"
+	"github.com/hsiliev/photina/src/internal/media"
+	"github.com/hsiliev/photina/src/internal/metadata"
+	"github.com/hsiliev/photina/src/internal/thumbs"
+	"github.com/hsiliev/photina/src/internal/ui"
 )
 
 // realpathM resolves symbolic links in the existing part of the path and

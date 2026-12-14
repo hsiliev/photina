@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/hsiliev/photina/internal/testutil"
+	"github.com/hsiliev/photina/src/internal/testutil"
 )
 
 func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
