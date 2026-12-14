@@ -12,7 +12,11 @@ case "$(uname -m)" in
   *) echo "photina: unsupported architecture $(uname -m)" >&2; exit 1 ;;
 esac
 bin="$here/photina-linux-$arch"
-[ -x "$bin" ] || { echo "photina: $bin is missing; run scripts/update.sh (or ./build.sh)" >&2; exit 1; }
+if [ ! -x "$bin" ]; then
+  echo "photina: no binary for $arch yet ($bin); binaries are not stored in git." >&2
+  echo "Run \"$here/scripts/update.sh\" to download it from the GitHub release (or ./build.sh with Go installed)." >&2
+  exit 1
+fi
 
 if [ -z "${PHOTINA_SKIP_VERIFY:-}" ] && command -v sha256sum >/dev/null 2>&1; then
   record="$bin.release"
