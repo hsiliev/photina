@@ -38,7 +38,7 @@ fi
 # The binaries are not in git: download the one for this machine from the
 # GitHub release that matches this checkout (its tag, else the latest release).
 download_binary() {
-  local arch name base tag slug url tmp
+  local arch name base tag slug tmp
   case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;
