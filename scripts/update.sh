@@ -46,8 +46,10 @@ download_binary() {
   esac
   name=photina-linux-$arch
   command -v curl >/dev/null || die 'curl is required to download the release'
-  slug=${PHOTINA_REPO:-$(git -C "$repo_dir" remote get-url origin 2>/dev/null | sed -E 's#^(git@|https?://)github\.com[:/]##; s#\.git$##' || true)}
-  [[ $slug == */* ]] || slug=hsiliev/photina
+  slug=${PHOTINA_REPO:-$(git -C "$repo_dir" remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##; s#/+$##' || true)}
+  # The remote may carry credentials (https://user:token@github.com/...); the
+  # sed above drops them, and this keeps anything that is not owner/repo out of URLs and logs.
+  [[ $slug =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || slug=hsiliev/photina
   if [[ -n ${PHOTINA_RELEASE_URL:-} ]]; then  # testing/mirror override
     tag=custom
     base=$PHOTINA_RELEASE_URL
