@@ -46,7 +46,7 @@ photina-linux-amd64,      compiled binaries, COMMITTED (the repo is cloned and u
 photina-linux-arm64       directly; machines are x86_64 and aarch64). Rebuild with
                           ./build.sh and commit them with every source change.
 build.sh                  builds both binaries from src/
-install.sh, update.sh     setup; update.sh pulls the repo (like ../hermes and ../ilios),
+scripts/install.sh,        setup; scripts/update.sh pulls the repo (like ../hermes and ../ilios),
                           links ./photina into /usr/local/bin, runs `photina caddy update`
 .github/workflows/ci.yml  test (gofmt, vet, -race tests, shellcheck), build both
                           architectures, one release with both on v* tags

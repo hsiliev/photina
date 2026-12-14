@@ -10,14 +10,14 @@ only). The repository root holds the compiled `photina-linux-amd64` and
 `photina-linux-arm64` (built by `./build.sh`, committed so a clone works
 without Go) and the `./photina` launcher script, which runs the one matching
 `uname -m` (x86_64 or aarch64). CI builds both and attaches them to a single
-GitHub release on `v*` tags. `update.sh` links `./photina` into
+GitHub release on `v*` tags. `scripts/update.sh` links `./photina` into
 `/usr/local/bin`. `src/main.go` embeds `src/templates/` and `src/assets/` and hands them to
 `src/internal/cli`, which dispatches the commands. Path traversal, parallel
 workers, MD5/cksum, JSON and locking are Go; only ImageMagick (`magick` or
 `convert`), `ffmpeg`, `ffmpegthumbnailer`, `exiftool`, `caddy` (password
 hashing) and `sudo`/`systemctl` (Caddy reload) run as external programs.
 There is no Bash implementation any more (`lib/` and the BATS suite were
-removed); `install.sh`, `update.sh`, `build.sh` and the `photina` launcher are the only shell scripts.
+removed); `scripts/install.sh`, `scripts/update.sh`, `build.sh` and the `photina` launcher are the only shell scripts.
 
 ```text
 photina thumbnails update
@@ -122,7 +122,7 @@ photina completion [bash|zsh]
 - `photina thumbnails delete all|ALBUM` deletes the thumbnail cache (or one
   album's thumbnails); `photina metadata delete all|ALBUM` does the same for
   metadata. Both use `cache.DeleteTree` and never touch the other cache.
-- `./install.sh` installs the dependencies and the Caddy
+- `./scripts/install.sh` installs the dependencies and the Caddy
   package repository on Ubuntu only, and installs the default
   `/etc/photina/photina.conf` (mode 600) if none exists.
   On `-generic` kernels it also installs `linux-image-generic`, which depends
@@ -133,7 +133,7 @@ photina completion [bash|zsh]
   before Caddy and the config are installed.
   It finally appends `set -g mouse on` to `~/.tmux.conf` (created if missing)
   unless a `set -g mouse on` line already exists, so reruns stay idempotent.
-- `./update.sh [--no-pull]` first updates the repository like the sibling
+- `./scripts/update.sh [--no-pull]` first updates the repository like the sibling
   Hermes and Ilios updaters (`git fetch --all --prune`, `git pull --ff-only`,
   else `git pull --rebase`; then it re-runs itself with `--no-pull` because
   the pull may have replaced the script), then links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from

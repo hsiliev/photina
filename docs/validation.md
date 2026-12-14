@@ -13,7 +13,7 @@ Useful checks:
 
 ```bash
 (cd src && test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...)
-bash -n install.sh update.sh build.sh && shellcheck install.sh update.sh build.sh photina
+bash -n scripts/install.sh scripts/update.sh build.sh && shellcheck install.sh update.sh build.sh photina
 git diff --check
 ./build.sh && ./photina gallery update other   # exits 2
 ```

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)  # repository root
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 [[ -r /etc/os-release ]] || die 'cannot identify the operating system'
@@ -51,7 +51,7 @@ sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y caddy
 if [[ ! -e /etc/photina/photina.conf ]]; then
   echo 'Installing the default Photina configuration'
   sudo install -d -m 0755 /etc/photina
-  sudo install -m 0600 "$script_dir/templates/photina.conf.template" /etc/photina/photina.conf
+  sudo install -m 0600 "$script_dir/src/templates/photina.conf.template" /etc/photina/photina.conf
 else
   echo 'Keeping existing /etc/photina/photina.conf'
 fi

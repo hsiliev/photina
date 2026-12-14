@@ -12,7 +12,7 @@ Photina can be co-hosted with other projects like [Hermes](https://github.com/hs
 On Ubuntu, install the required tools with:
 
 ```bash
-./install.sh
+./scripts/install.sh
 ```
 
 The installer creates `/etc/photina/photina.conf` from
@@ -121,8 +121,8 @@ To pull the latest Photina changes and update only the managed Caddy
 configuration, without regenerating gallery output:
 
 ```bash
-./update.sh              # git pull first, link photina, refresh Caddy
-./update.sh --no-pull    # skip the pull
+./scripts/update.sh              # git pull first, link photina, refresh Caddy
+./scripts/update.sh --no-pull    # skip the pull
 ```
 
 

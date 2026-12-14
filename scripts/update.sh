@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo_dir=$(dirname -- "$script_dir")
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 usage() {
@@ -26,7 +27,7 @@ esac
 
 if (( pull )); then
   command -v git >/dev/null || die 'git is required'
-  cd -- "$script_dir"
+  cd -- "$repo_dir"
   echo "Pulling changes (branch: $(git rev-parse --abbrev-ref HEAD))"
   git fetch --all --prune
   git pull --ff-only || git pull --rebase
@@ -37,7 +38,7 @@ fi
 bin_dir=${PHOTINA_BIN_DIR:-/usr/local/bin}
 # The repository ships compiled binaries for x86_64 and aarch64 Linux; the
 # ./photina launcher picks the one for this machine. Link it into the PATH.
-echo "Linking $bin_dir/photina -> $script_dir/photina"
-sudo ln -sfn "$script_dir/photina" "$bin_dir/photina"
+echo "Linking $bin_dir/photina -> $repo_dir/photina"
+sudo ln -sfn "$repo_dir/photina" "$bin_dir/photina"
 
-"$script_dir/photina" caddy update
+"$repo_dir/photina" caddy update

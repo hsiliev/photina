@@ -18,9 +18,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck exiftool imagemagick ffmpeg ffmpegthumbnailer
       - name: Shell scripts
         run: |
-          bash -n install.sh update.sh build.sh
+          bash -n scripts/install.sh scripts/update.sh build.sh
           sh -n photina
-          shellcheck install.sh update.sh build.sh photina
+          shellcheck scripts/install.sh scripts/update.sh build.sh photina
       - name: Format, vet and test
         working-directory: src
         run: |
