@@ -16,7 +16,7 @@ On Ubuntu, install the required tools with:
 ```
 
 The installer creates `/etc/photina/photina.conf` from
-`templates/photina.conf.template` if that file does not already exist. Edit
+`src/templates/photina.conf.template` if that file does not already exist. Edit
 `/etc/photina/photina.conf` and set the
 folders, Caddy address, and passwords. The example configuration uses:
 

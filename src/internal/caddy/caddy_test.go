@@ -20,7 +20,7 @@ func settings(root string) Settings {
 func TestRenderFillsEveryMarker(t *testing.T) {
 	s := settings(t.TempDir())
 	s.GuestAlbums = []string{`Greece/Θεσσαλονίκη`, `Q "uoted" & Co`}
-	block, err := Render(os.DirFS("../../.."), s, "ADMINHASH", "GUESTHASH")
+	block, err := Render(os.DirFS("../.."), s, "ADMINHASH", "GUESTHASH")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestRenderFillsEveryMarker(t *testing.T) {
 }
 
 func TestRenderWithoutGuestAlbumsHasNoAllowBlocks(t *testing.T) {
-	block, err := Render(os.DirFS("../../.."), settings(t.TempDir()), "A", "G")
+	block, err := Render(os.DirFS("../.."), settings(t.TempDir()), "A", "G")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestRenderWithoutGuestAlbumsHasNoAllowBlocks(t *testing.T) {
 func TestRenderDoesNotReinsertMarkersFromValues(t *testing.T) {
 	s := settings(t.TempDir())
 	s.GuestAlbums = []string{"__CADDY_HOST__ & more"}
-	block, err := Render(os.DirFS("../../.."), s, "A", "G")
+	block, err := Render(os.DirFS("../.."), s, "A", "G")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestWriteHashesPasswordsAndKeepsForeignConfig(t *testing.T) {
 	calls := testutil.FakeTools(t, map[string]string{"caddy": `echo "HASH-$3"`})
 	s := settings(t.TempDir())
 	testutil.Write(t, s.Caddyfile, "other.example {\n}\n")
-	if err := Write(os.DirFS("../../.."), s); err != nil {
+	if err := Write(os.DirFS("../.."), s); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := os.ReadFile(s.Caddyfile)
@@ -91,7 +91,7 @@ func TestWriteHashesPasswordsAndKeepsForeignConfig(t *testing.T) {
 		t.Errorf("calls: %s out: %s", log, stdout)
 	}
 	// Writing again replaces the block instead of appending a second one.
-	if err := Write(os.DirFS("../../.."), s); err != nil {
+	if err := Write(os.DirFS("../.."), s); err != nil {
 		t.Fatal(err)
 	}
 	again, _ := os.ReadFile(s.Caddyfile)
@@ -104,7 +104,7 @@ func TestWriteFailsWhenHashingFails(t *testing.T) {
 	testutil.Capture(t)
 	testutil.FakeTools(t, map[string]string{"caddy": "exit 1"})
 	s := settings(t.TempDir())
-	if err := Write(os.DirFS("../../.."), s); err == nil || testutil.Exists(s.Caddyfile) {
+	if err := Write(os.DirFS("../.."), s); err == nil || testutil.Exists(s.Caddyfile) {
 		t.Errorf("err = %v; nothing may be written", err)
 	}
 }

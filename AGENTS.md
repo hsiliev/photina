@@ -50,13 +50,14 @@ scripts/install.sh,        setup; scripts/update.sh pulls the repo (like ../herm
                           links ./photina into /usr/local/bin, runs `photina caddy update`
 .github/workflows/ci.yml  test (gofmt, vet, -race tests, shellcheck), build both
                           architectures, one release with both on v* tags
-go.mod, embed.go          the Go module (root; run go commands here); embed.go
-                          embeds templates/ and assets/ (go:embed cannot leave its dir)
-templates/ assets/        index.html.template, Caddyfile.template, photina.conf.template,
-                          gallery/*.html printf fragments, favicon.png and fonts
-                          (embedded; anything needed at run time lives here)
-src/                      Go sources
-  main.go                 calls cli.Main with the embedded files
+go.mod                    the Go module (root; run go commands here)
+src/                      Go sources and the files read at run time
+  main.go                 finds src/ next to the binary (or PHOTINA_SRC), calls cli.Main
+  templates/ assets/      index.html.template, Caddyfile.template, photina.conf.template,
+                          gallery/*.html printf fragments, favicon.png and fonts.
+                          Read from disk, NOT embedded: the repo is used as cloned, so
+                          editing a template needs no rebuild. A release download needs
+                          src/templates and src/assets beside the binaries.
   internal/cli            usage, dispatch, every command handler, completion
   internal/config         parser of the Bash-syntax config file (never executes it)
   internal/media          extensions, viewer variants, albums, child ordering, guest visibility
@@ -93,7 +94,7 @@ Commands read `PHOTINA_CONFIG` (default `/etc/photina/photina.conf`). It keeps
 the Bash syntax but is parsed, not executed (`src/internal/config`): `KEY=value`,
 quotes, arrays, comments, `$VAR`, `${VAR:-default}`; `$(...)` and backticks are
 rejected with the line number. A warning is printed unless the mode is 600.
-Keys (template in `templates/photina.conf.template`): `ALBUMS_DIR`,
+Keys (template in `src/templates/photina.conf.template`): `ALBUMS_DIR`,
 `OUTPUT_DIR`, `THUMBNAILS_DIR`, `METADATA_DIR`, `CADDYFILE`, `HOST`, `PORT`,
 `ADMIN_PASSWORD`, `GUEST_PASSWORD` (hashed with `caddy hash-password`, never
 written in plaintext), `GUEST_ALBUMS` (album paths guests may open),
@@ -147,5 +148,5 @@ Go is needed to run (binaries are committed). Building and testing need Go 1.22+
   docs/gallery.md.
 - Run NanoGallery with `locationHash:false`; the page owns the URL hash.
 - UI text is localized (Bulgarian default, English) through the `STRINGS`
-  dictionary in `templates/index.html.template`; add new user-visible text to
+  dictionary in `src/templates/index.html.template`; add new user-visible text to
   both languages. Album names are never translated.

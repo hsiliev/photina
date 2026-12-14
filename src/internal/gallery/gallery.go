@@ -40,7 +40,7 @@ type Generator struct {
 	MetadataDir string
 	ThumbSize   int
 	DisplayMode string
-	// Assets holds templates/ and assets/ (the embedded files).
+	// Assets holds templates/ and assets/ (read from src/).
 	Assets fs.FS
 
 	prefix        string

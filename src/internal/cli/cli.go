@@ -44,7 +44,7 @@ func usageError(text string) error {
 func fail() error { return usageError(usageText) }
 
 // Run executes the command line (without the program name). assets is the
-// embedded templates/ and assets/ tree.
+// templates/ and assets/ tree (read from disk).
 func Run(args []string, assets fs.FS) error {
 	if len(args) == 0 {
 		return fail()

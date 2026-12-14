@@ -51,7 +51,7 @@ sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y caddy
 if [[ ! -e /etc/photina/photina.conf ]]; then
   echo 'Installing the default Photina configuration'
   sudo install -d -m 0755 /etc/photina
-  sudo install -m 0600 "$script_dir/templates/photina.conf.template" /etc/photina/photina.conf
+  sudo install -m 0600 "$script_dir/src/templates/photina.conf.template" /etc/photina/photina.conf
 else
   echo 'Keeping existing /etc/photina/photina.conf'
 fi

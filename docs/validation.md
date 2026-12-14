@@ -48,7 +48,7 @@ per-breakpoint sources, EXIF ordering, stale fragments, previews, `&` names),
 (duplicates check/eliminate, split-by-year, fix-names) and `cli` (exit codes,
 deletes, completion script run in real bash).
 
-The inline JavaScript can be extracted from `templates/index.html.template`
+The inline JavaScript can be extracted from `src/templates/index.html.template`
 and checked with `node --check`. Focused tests should generate temporary
 three-level album trees and verify that fragments contain only immediate child
 records (with correct album/photo counts, no `<details>`), that the index list
@@ -94,7 +94,7 @@ syntax checks, and `git diff --check` passed.
 `.github/workflows/ci.yml`: `test` (shellcheck of the shell scripts,
 `gofmt`, `go vet`, `go test -race` with exiftool, ImageMagick and ffmpeg
 installed), `build` (runs `./build.sh`, warns when the committed binaries differ from a
-fresh build, uploads both binaries) and `release` (one release holding both architectures, on `v*` tags).
+fresh build, uploads both binaries) and `release` (one `photina-linux.tar.gz` with both architectures, the launcher, `src/templates` and `src/assets`, on `v*` tags).
 
 ## Quality tools
 
