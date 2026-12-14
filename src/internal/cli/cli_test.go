@@ -129,6 +129,10 @@ func TestCompletion(t *testing.T) {
 		t.Errorf("help: %d %s", code, out)
 	}
 	_, script, _ := run(t, "completion", "bash")
+	if !strings.HasPrefix(script, "# photina tab completion.") || !strings.Contains(script, `eval "$(photina completion bash)"`) ||
+		!strings.Contains(script, "~/.bashrc") {
+		t.Errorf("the script must start with how to enable it:\n%s", script)
+	}
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash is not installed")
 	}

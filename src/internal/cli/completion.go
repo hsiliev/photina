@@ -16,7 +16,14 @@ Open a new shell afterwards. Completes commands, actions, admin|guest,
 "all" and the --size values.
 `
 
-const completionScript = `_photina() {
+const completionScript = `# photina tab completion. Enable it for this shell with
+#   eval "$(photina completion bash)"      (zsh: photina completion zsh)
+# and for every new shell by adding that line to ~/.bashrc (zsh: ~/.zshrc),
+# or system-wide with
+#   photina completion bash | sudo tee /etc/bash_completion.d/photina >/dev/null
+# It completes the name "photina", so run it through the PATH link made by
+# scripts/update.sh, not as ./photina.
+_photina() {
   local cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD-1]}
   local words=
   case $COMP_CWORD in

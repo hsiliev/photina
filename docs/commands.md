@@ -47,7 +47,8 @@ photina completion [bash|zsh]
   for metadata. Both use `cache.DeleteTree`, which rejects `..` traversal and
   never touches the other cache.
 - `photina completion` prints how to enable tab completion; with `bash` or
-  `zsh` it prints the script (`src/internal/cli/completion.go`; keep its word
+  `zsh` it prints the script, which starts with comments saying how to enable it
+  (`src/internal/cli/completion.go`; keep its word
   lists in sync with the commands above, `cli_test.go` drives it).
 - `photina caddy update` is the former `update-caddy.sh` logic: it renders the
   managed Caddy block (`src/internal/caddy`) and reloads Caddy.
