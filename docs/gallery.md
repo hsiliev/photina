@@ -3,50 +3,45 @@
 Gallery generator architecture, fragments, previews, and performance
 notes. Part of the project notes in [AGENTS.md](../AGENTS.md).
 
-## Performance notes (fork avoidance)
+## Performance notes
 
-- `thumbnail_filter_pending` drops media whose thumbnail, viewer images, and
-  required web video already exist before `xargs` starts workers, so unchanged
-  files cost no bash process. `thumbnail_process_item` still re-checks.
-- `gallery_preload_metadata` reads every metadata JSON of an album with one
-  `jq` run per 500 files (`gallery_metadata_values_batch`, NUL-delimited
-  records) and fills the metadata cache. `gallery_read_metadata` falls back to
-  one `jq` per file only for files that were not preloaded. The jq field
-  definitions are shared in `gallery_metadata_jq_values`.
-- `gallery_preload_file_versions` caches thumbnail mtimes for an album with a
-  single `find -printf`; `gallery_file_version_to` falls back to `stat`.
-- Hot-path string helpers have forkless `*_to VARNAME value` variants
-  (`gallery_js_escape_to`, `gallery_url_escape_path_to`,
-  `gallery_thumbnail_url_to`); the printing versions wrap them. Do not use
-  `$(...)` around these inside per-image loops. Avoid names `result`, `value`,
-  `escaped`, `version` for variables passed as the target name.
-- Templates are read once and cached in `gallery_template_cache`.
-- Global caches use `declare -gA` so they stay global when the libraries are
-  sourced inside a function (as the BATS `setup` does).
-- Measured on 300 small photos: gallery generation 15.7s -> 1.3s, output
-  byte-identical (besides the output directory name). Verify performance
-  changes by diffing generated output against the previous version.
+- The generator is Go (`src/internal/gallery`), so there are no per-file process
+  forks any more. Metadata JSON is read once per album from
+  `METADATA_DIR` (`metadata.Read` / `metadata.Parse`), thumbnail mtimes come
+  from `os.Stat`, and every gallery template is loaded once up front
+  (`loadTemplates`) into a map that is read-only afterwards, so the goroutines
+  that render nested fragments (a pool of at most 5) can share it. `go test
+  -race` guards this.
+- The Go output was verified byte-identical to the former Bash generator on a
+  fixture with `&`, Cyrillic and Greek names, dated albums, `album.jpg`,
+  `.avi`, `.mp4` and `.tif` files (Bash run with `LC_ALL=C`). Verify
+  performance or structure changes by diffing generated output against the
+  previous version.
+- Sorting is byte-wise (C locale), as the Bash was run with `LC_ALL=C`; the old
+  Bash used the locale sort for media order, which on a non-C locale could
+  differ for unusual names (album cover, media order).
+- Generated files are mode 0644 (Bash `mktemp` created 0600).
 
 ## Gallery generation architecture
 
-- `lib/gallery/generate.sh` validates configuration, invokes the gallery
-  generator, updates Caddy configuration, and reloads Caddy.
-- `lib/gallery/generator.sh` builds the index, fragments, album URLs, preview
-  URLs, and fragment reuse checks.
-- `lib/gallery/albums.sh` renders album summaries and the current album's own
-  media gallery.
-- `lib/gallery/media.sh` renders the NanoGallery item JSON and caches metadata
-  values during generation.
-- `lib/gallery/core.sh` provides media discovery, URL escaping, metadata date
-  lookup, and common helpers.
+- `src/internal/cli` validates configuration, takes the gallery lock, calls the
+  generator and then `src/internal/caddy` to update and reload Caddy.
+- `src/internal/gallery/gallery.go` (`Generator.Generate`) builds the index,
+  fragments, album URLs, preview URLs and fragment reuse checks, and renders
+  album summaries and each album's media items (NanoGallery item JSON).
+- `src/internal/gallery/escape.go` has `HTMLEscape`, `URLEscape`, `JSEscape` and
+  `formatTemplate` (the printf-style `%s` template formatter).
+- `src/internal/media` provides media discovery (`Library`), album discovery
+  (`Albums`), child-album ordering (`ChildAlbums`) and guest visibility
+  (`Visibility`).
 
 Index generation inserts the accumulated album JSON by concatenating the
-template prefix and suffix around `__ALBUM_LIST__`. Do not use Bash pattern
-replacement for this insertion: `&` in an album name has special replacement
-semantics and can reinsert the marker into the generated index.
+template prefix and suffix around `__ALBUM_LIST__`, not by string replacement:
+an album name must never be able to reinsert the marker into the generated
+index (tested with `&` names and a missing marker).
 
 All album, media, and thumbnail URL path components must pass through
-`gallery_url_escape_path`; this includes encoding ampersands as `%26` so nested
+`gallery.URLEscape`; this includes encoding ampersands as `%26` so nested
 album preview URLs remain valid in HTML attributes, JavaScript, and Caddy
 requests.
 
@@ -60,7 +55,7 @@ The index and current fragments are generated afterward.
 
 Generated fragments are intentionally shallow: a fragment contains the
 current album's own image gallery and one hidden record per immediate child
-album. A record is `templates/gallery/album-child.html`:
+album. A record is `src/templates/gallery/album-child.html`:
 
 ```html
 <div class="album-child" hidden data-url="…" data-thumb="…" data-albums="N" data-photos="M" data-title="…"></div>
@@ -68,7 +63,7 @@ album. A record is `templates/gallery/album-child.html`:
 
 `data-albums` is the child's visible sub-album count and `data-photos` its
 direct media count (0 when its content is hidden from guests); both come from
-`gallery_count_child_albums_to` / `gallery_count_media_to` in `core.sh`. The
+`countChildAlbums` / `countMedia`. The
 whole fragment is wrapped in `album-start.html` / `album-end.html`
 (`<div class="album-fragment">`). Child records load their own fragment only
 when that album is opened, so opening a parent such as `SAP` or `Държави` never
@@ -79,7 +74,7 @@ media, `{"title","thumbnail","albums","photos":0,"children":[…]}` for parents
 
 ## Browser page (welcome page and album panels)
 
-`templates/index.html.template` renders the album list as a grid of cover
+`src/templates/index.html.template` renders the album list as a grid of cover
 tiles (cyanotype palette; Literata and Onest from Google Fonts with system
 fallbacks, like the existing NanoGallery CDN assets).
 
@@ -91,8 +86,8 @@ fallbacks, like the existing NanoGallery CDN assets).
 - **Order is never changed on the client.** Tiles keep generator order; the
   letter strip only labels runs of equal first letters.
 - **Search covers every depth.** Each index item carries `"paths"`: every
-  visible descendant album path relative to it (`gallery_descendant_paths_json`,
-  one `find` per top-level album, filtered by `gallery_album_is_visible` so the
+  visible descendant album path relative to it (`descendantPathsJSON`,
+  one walk per top-level album, filtered by `Visibility.IsVisible` so the
   guest index never contains names guests may not see). Typing replaces the grid
   with a list of albums whose *own* name contains the text (case-insensitive),
   each with its parent path above it and the total as "N резултата". Clicking a
@@ -130,7 +125,7 @@ fallbacks, like the existing NanoGallery CDN assets).
   a list is saved when an album opens and restored when going back. Top-level
   tiles stay two columns. Widths from 600px up keep the nested panels.
 - **Sub-album grouping.** Sub-album titles are parsed client-side with the same
-  rules as `gallery_find_child_albums` (first complete date; bare year; month
+  rules as `media.ChildAlbums` (first complete date; bare year; month
   1-12, day 1-31; dots also work as separators) to show a year heading per
   run. The tile date additionally reads, after the start date: `-26` (20-26),
   `,23,24` / `, 16 & 17` / `&14` (day lists), `-06.06` or `-09.01` (end as
@@ -172,7 +167,7 @@ The page is Bulgarian by default and can be switched to English with the
 `aria-pressed`). The choice is stored in `localStorage` (`photina-language`,
 only `en` is stored as non-default) and sets `<html lang>` and the page title;
 there is no browser-language detection. All strings live in the `STRINGS`
-dictionary in `templates/index.html.template`: page text, Bulgarian plural
+dictionary in `src/templates/index.html.template`: page text, Bulgarian plural
 forms (1 албум / 2 албума, 1 снимка / 5 снимки), short month names for tile
 dates, and the photo viewer's info labels (Camera, Lens, Flash, Focal length,
 Aperture, Exposure, ISO, Date, Location). Album names come from folder names
@@ -206,7 +201,7 @@ Each fragment begins with internal comments like:
 <!-- photina-children: CHECKSUM:SIZE -->
 ```
 
-`gallery_fragment_version` in `lib/gallery/generator.sh` must be incremented
+`FragmentVersion` in `src/internal/gallery/gallery.go` must be incremented
 when fragment structure, lazy-loading markup, or viewer image URLs change. Never
 lower it: fragments from an older version would look current (version 12
 fragments referenced the removed `_medium.webp`, breaking the viewer; the
@@ -214,11 +209,11 @@ version is now 16). Fragments are reused
 only when the version matches, the manifest checksum matches the current
 `md5sums.txt`, and the `photina-children` checksum (of the visible immediate
 child album names plus their album and photo counts,
-`gallery_children_signature`) matches. The last check exists because a
+`childrenSignature`) matches. The last check exists because a
 fragment embeds its child records: a new sub-album, or a photo added to a
 child, under an album whose own media did not change (e.g.
 `Семейство/Мая/45. ...`) was otherwise missing or stale in the reused parent
-fragment. It costs a small `find` per child on every run. Run `update-thumbnails.sh` first so the manifest and metadata
+fragment. It costs a small `find` per child on every run. Run `photina metadata update` first so the manifest and metadata
 are current.
 
 The manifest marker is an internal HTML comment; it does not change metadata,
@@ -271,6 +266,6 @@ fragments.
 
 Progress output uses one newline-terminated message per fragment. Do not add
 per-image dots because parallel workers would garble the output. The separate
-`check-missing-thumbnails.sh` command prints `Checking for missing thumbnails
+`photina thumbnails check` command prints `Checking for missing thumbnails
 ...` before listing any missing outputs.
 Reused gallery fragments do not print an additional `skipped` line.

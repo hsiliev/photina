@@ -12,11 +12,11 @@ Photina can be co-hosted with other projects like [Hermes](https://github.com/hs
 On Ubuntu, install the required tools with:
 
 ```bash
-./install-dependencies.sh
+./install.sh
 ```
 
 The installer creates `/etc/photina/photina.conf` from
-`templates/photina.conf.template` if that file does not already exist. Edit
+`src/templates/photina.conf.template` if that file does not already exist. Edit
 `/etc/photina/photina.conf` and set the
 folders, Caddy address, and passwords. The example configuration uses:
 
@@ -65,8 +65,8 @@ GUEST_ALBUMS=(
 Regenerate one output independently when needed:
 
 ```bash
-./generate-admin-gallery.sh
-./generate-guest-gallery.sh
+photina gallery update admin
+photina gallery update guest
 ```
 
 The gallery generators reuse existing gallery fragments when their generated
@@ -92,7 +92,7 @@ and a `_me.webp` frame. Existing photos get the new sizes on the next update.
 To see how much disk space each kind of generated image uses, run:
 
 ```bash
-./du-thumbnails.sh
+photina thumbnails disk-usage
 ```
 
 It prints the file count and disk usage for the grid thumbnails, each viewer
@@ -104,23 +104,25 @@ size (`xs`, `sm`, `me`, `la`, `xl`), and web videos, plus a total. Add
 When media is added or removed, run both gallery generators:
 
 ```bash
-./update-thumbnails.sh
-./generate-admin-gallery.sh
-./generate-guest-gallery.sh
+photina thumbnails update
+photina metadata update
+photina gallery update admin
+photina gallery update guest
 ```
 
 To generate only one gallery, use:
 
 ```bash
-./generate-admin-gallery.sh
-./generate-guest-gallery.sh
+photina gallery update admin
+photina gallery update guest
 ```
 
-To update only the managed Caddy configuration, without regenerating gallery
-output:
+To pull the latest Photina changes and update only the managed Caddy
+configuration, without regenerating gallery output:
 
 ```bash
-./update-caddy.sh
+./update.sh              # git pull first, link photina, refresh Caddy
+./update.sh --no-pull    # skip the pull
 ```
 
 
@@ -129,28 +131,32 @@ output:
 Check `/etc/photina/photina.conf` before deleting anything and make sure the configured
 paths contain generated data only.
 
-To recreate all thumbnails and metadata, delete the configured thumbnail and metadata directories before updating:
+To recreate all thumbnails and metadata, delete both caches before updating:
 
 ```bash
-./delete-all-thumbnails-and-metadata.sh
-./update-thumbnails.sh
+photina thumbnails delete all
+photina metadata delete all
+photina thumbnails update
+photina metadata update
 ```
 
-To recreate one album, delete its matching generated subdirectories instead:
+To recreate one album, delete its generated data instead:
 
 ```bash
-./delete-album-thumbnails-and-metadata.sh ALBUM_NAME
-./update-thumbnails.sh
+photina thumbnails delete ALBUM_NAME
+photina metadata delete ALBUM_NAME
+photina thumbnails update
+photina metadata update
 ```
 
 To recreate only one gallery:
 
 ```bash
-./delete-admin-gallery.sh
-./generate-admin-gallery.sh
+photina gallery delete admin
+photina gallery update admin
 
-./delete-guest-gallery.sh
-./generate-guest-gallery.sh
+photina gallery delete guest
+photina gallery update guest
 ```
 
 ## Duplicate management
@@ -162,7 +168,7 @@ album's images and videos, using paths relative to that album.
 To check all manifests for duplicate files, run:
 
 ```bash
-./check-duplicates.sh
+photina images duplicates check
 ```
 
 The command exits with status 1 when duplicates are found.
@@ -171,7 +177,7 @@ To replace duplicate media with hard links to the first file and link their
 generated thumbnails, viewer images, and metadata, run:
 
 ```bash
-./eliminate-duplicates.sh
+photina images duplicates eliminate
 ```
 
 The source and destination paths must be on the same filesystem.
@@ -182,7 +188,7 @@ To organize images in an album into year directories using their EXIF dates,
 run:
 
 ```bash
-./split-by-year.sh /mnt/gallery/album/Flowers
+photina images split-by-year /mnt/gallery/album/Flowers
 ```
 
 The script reads `DateTimeOriginal` first, then creation-date EXIF tags. It
@@ -192,7 +198,7 @@ directory.
 
 ## Stale cache cleanup
 
-`update-thumbnails.sh` and `cleanup-thumbnails-and-metadata.sh` remove cache
+`photina thumbnails update` and `photina metadata update` remove cache
 files that no longer match an album. A cache file is removed only after
 checking that its original file (for example `IMG_1.JPG` for
 `IMG_1.JPG.webp`) is really missing, so an incomplete listing of a network
@@ -205,8 +211,8 @@ To strip trailing spaces and dots from file and directory names below a
 directory and list names SMB cannot store, run:
 
 ```bash
-./fix-names.sh --dry-run /mnt/gallery/albums   # preview
-./fix-names.sh /mnt/gallery/albums
+photina images fix-names --dry-run /mnt/gallery/albums   # preview
+photina images fix-names /mnt/gallery/albums
 ```
 
 Nothing is overwritten: names that would collide with an existing entry, or
@@ -216,9 +222,9 @@ listed as `forbidden` but not renamed. The exit status is 1 if anything was
 skipped, forbidden or mangled. A name the server cannot represent (for
 example one ending in a space) appears on an SMB mount only as an unopenable
 alias such as `2KT24Y~W`. The script lists these as `mangled`, but the real
-name is invisible through that mount: run `fix-names.sh` against an FTP/SFTP
+name is invisible through that mount: run `photina images fix-names` against an FTP/SFTP
 view of the same directory, or on the server's own filesystem, to rename
-them. Run `./update-thumbnails.sh` afterwards so renamed media get new
+them. Run `photina thumbnails update` afterwards so renamed media get new
 thumbnails.
 
 ## Gallery behaviour

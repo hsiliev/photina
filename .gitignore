@@ -7,3 +7,15 @@
 # IDE and build output
 out/
 cmake-build-*/
+
+# Go build output
+/dist/
+*.test
+*.out
+coverage.txt
+go.work
+go.work.sum
+.DS_Store
+
+.metrics/
+target/

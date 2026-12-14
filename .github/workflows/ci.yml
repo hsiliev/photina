@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+      - name: Install tools used by the tests
+        run: sudo apt-get update && sudo apt-get install -y shellcheck exiftool imagemagick ffmpeg ffmpegthumbnailer
+      - name: Shell scripts
+        run: |
+          bash -n install.sh update.sh build.sh
+          sh -n photina
+          shellcheck install.sh update.sh build.sh photina
+      - name: Format, vet and test
+        working-directory: src
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+      - name: Build linux/amd64 and linux/arm64
+        run: ./build.sh
+      - name: The committed binaries must match the sources
+        run: |
+          git diff --quiet -- photina-linux-amd64 photina-linux-arm64 \
+            || echo '::warning::the committed binaries differ from a fresh build; run ./build.sh and commit them'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photina-linux
+          path: |
+            photina-linux-amd64
+            photina-linux-arm64
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/photina-linux-*

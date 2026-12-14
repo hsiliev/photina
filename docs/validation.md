@@ -5,37 +5,50 @@ the project notes in [AGENTS.md](../AGENTS.md).
 
 ## Validation
 
-Shellcheck (0.11) is clean. Suppressions are limited to namerefs (arrays
-passed by name), globals shared between sourced libraries, and the jq program
-string; each carries a reason comment. Keep new code warning-free rather than
-adding blanket disables.
+The project is Go (stdlib only, Go 1.22+; locally `export
+PATH=$HOME/go/go1.27.5/bin:$PATH` if Go is not on the PATH). Keep the code
+`gofmt`-clean and `go vet`-clean.
 
 Useful checks:
 
 ```bash
-bash -n ./*.sh lib/*.sh lib/thumbnails/*.sh lib/gallery/*.sh
-shellcheck -x -P SCRIPTDIR ./*.sh lib/*.sh lib/thumbnails/*.sh lib/gallery/*.sh
+(cd src && test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...)
+bash -n install.sh update.sh build.sh && shellcheck install.sh update.sh build.sh photina
 git diff --check
-bats tests
+./build.sh && ./photina gallery update other   # exits 2
 ```
+
+Run Go commands from `src/` (the module root). `./build.sh` rebuilds the
+committed binaries `photina-linux-amd64` and `photina-linux-arm64`; commit
+them together with the source change that needs them.
+
+Tests skip themselves when an external tool is missing: `exiftool` for the
+metadata and split-by-year tests, ImageMagick (`magick` or `convert`) for the
+thumbnail generation test. `caddy`, `sudo` and `systemctl` are replaced by stub
+scripts on `PATH` (`testutil.FakeTools`), so the Caddy tests need no real
+Caddy; a real Caddy has not been exercised against the generated block by
+these tests.
 
 The index writer should be tested with an album title containing `&`; the
 generated index must contain the literal ampersand and no `__ALBUM_LIST__`
 marker. A parent whose preview comes from an `&` sub-album should produce a
 thumbnail URL containing `%26`.
 
-The BATS suite is self-contained: each test uses a temporary directory and
-does not modify configured gallery data. It covers gallery URL/index helpers,
-shallow multi-level fragments, manifest checksum invalidation, template
-JavaScript validation, missing-thumbnail checks, direct-directory comparison,
-selected and all cache deletion, admin and guest gallery deletion, guest parent
-preview resolution with restricted permissions, viewer-variant expected outputs,
-per-breakpoint gallery item sources, `du-thumbnails.sh` grouping, real
-`thumbnail_make` output widths, duplicate detection and
-elimination, EXIF year splitting, and `fix-names.sh` (trailing space/dot trimming,
-forbidden/mangled names, long-name shortening, empty-file deletion).
+The Go tests are self-contained: each uses a temporary directory and never
+touches configured data (`testutil.Capture` swaps stdout/stderr). They cover,
+per package: `config` (parser, defaults, permission warning), `cksum`,
+`media` (extensions, viewer variants, album and child ordering, visibility),
+`cache` (stale cleanup rules, traversal-safe delete), `scan`, `lock` (held lock
+message), `metadata` (parsing, md5sum-format manifests, change detection,
+exiftool run), `thumbs` (ImageMagick arguments per display mode, real output
+widths, check, disk-usage grouping with hard links, delete by size), `gallery`
+(URL/index helpers, shallow fragments, manifest invalidation, guest visibility,
+per-breakpoint sources, EXIF ordering, stale fragments, previews, `&` names),
+`caddy` (rendering, merging, hashing and reload through stub tools), `images`
+(duplicates check/eliminate, split-by-year, fix-names) and `cli` (exit codes,
+deletes, completion script run in real bash).
 
-The inline JavaScript can be extracted from `templates/index.html.template`
+The inline JavaScript can be extracted from `src/templates/index.html.template`
 and checked with `node --check`. Focused tests should generate temporary
 three-level album trees and verify that fragments contain only immediate child
 records (with correct album/photo counts, no `<details>`), that the index list
@@ -64,7 +77,7 @@ and landscape photos at 320px, 390px, 768px, and 1280px viewport widths.
 Check multiple thumbnail columns for cascading/grid layouts, all media being
 reachable, no horizontal page overflow, resize/orientation relayout, and
 closing/reopening albums. Check justified layout and smaller custom thumbnail
-sizes as well. Run `bats tests` and extract generated inline scripts for
+sizes as well. Run `go test ./...` and extract generated inline scripts for
 `node --check` after changing gallery options.
 
 The responsive change was checked in Chromium using a temporary generated
@@ -73,5 +86,20 @@ showed 2 columns at 320px, 3 at 390px, 4 at 768px, and 4 at 1280px, with no
 horizontal overflow. Resizing back to 320px restored 2 columns. Reopening
 and scrolling loaded all 12 photos, and a long unbroken title stayed within
 the viewport. Grid and justified layouts also fit at 320px; a custom 90px
-size remained 90px and produced 3 cascading columns. The 30 BATS tests, Bash syntax checks, generated JavaScript
+size remained 90px and produced 3 cascading columns. The BATS tests (since replaced by the Go tests), generated JavaScript
 syntax checks, and `git diff --check` passed.
+
+## CI
+
+`.github/workflows/ci.yml`: `test` (shellcheck of the shell scripts,
+`gofmt`, `go vet`, `go test -race` with exiftool, ImageMagick and ffmpeg
+installed), `build` (runs `./build.sh`, warns when the committed binaries differ from a
+fresh build, uploads both binaries) and `release` (one release holding both architectures, on `v*` tags).
+
+## Quality tools
+
+Run from the project root (they live in `~/workspace`): `crapper` (CRAP score
+per function; keep functions under 10 by splitting or testing), `dryer`
+(duplication; remove pairs ranking 0.8 or higher) and `mutator` (mutation
+testing; cover the uncovered and kill the survivors). Their output goes to
+`.metrics/` and `target/`, which are git-ignored.
