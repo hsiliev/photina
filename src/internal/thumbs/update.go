@@ -109,31 +109,31 @@ func runParallel(workers int, items []string, fn func(string)) {
 // Check lists the missing thumbnail, viewer-image and web-video outputs and
 // returns ui.Status(1) when any is missing. It never modifies anything.
 func Check(lib media.Library, albumsDir, thumbsDir string) error {
-	names, err := media.Albums(albumsDir)
-	if err != nil {
-		return ui.Errorf("cannot list albums in %s: %v", albumsDir, err)
-	}
-	var expected []string
-	for _, name := range names {
-		dir := filepath.Join(albumsDir, name)
-		files, err := lib.ListMedia(dir)
-		if err != nil {
-			return ui.Errorf("could not scan album: %s", name)
-		}
-		for _, f := range files {
-			expected = append(expected, ExpectedFor(thumbsDir, name, dir, f)...)
-		}
-	}
 	ui.Printf("Checking for missing thumbnails ...\n")
-	missing := false
-	for _, f := range expected {
-		if isFile(f) {
-			continue
+	albums, checked, missing := 0, 0, 0
+	failed, err := scan.Albums(lib, albumsDir, func(name, dir string, files []string) error {
+		albums++
+		for _, f := range files {
+			for _, out := range ExpectedFor(thumbsDir, name, dir, f) {
+				checked++
+				if isFile(out) {
+					continue
+				}
+				missing++
+				ui.Printf("\tMissing thumbnail: %s\n", strings.TrimPrefix(out, thumbsDir+"/"))
+			}
 		}
-		ui.Printf("Missing thumbnail: %s\n", strings.TrimPrefix(f, thumbsDir+"/"))
-		missing = true
+		return nil
+	})
+	if err != nil {
+		return err
 	}
-	if missing {
+	if len(failed) > 0 {
+		return ui.Errorf("could not scan album(s): %s", strings.Join(failed, ", "))
+	}
+	ui.Printf("Checked %d expected file(s) in %d album(s)\n", checked, albums)
+	if missing > 0 {
+		ui.Printf("%d missing thumbnail file(s)\n", missing)
 		return ui.Status(1)
 	}
 	ui.Printf("No missing thumbnails found\n")

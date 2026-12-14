@@ -100,7 +100,10 @@ photina completion [bash|zsh]
   override flag and no percentage limit. Do not remove these checks.
 - `photina thumbnails check` independently checks and lists missing
   thumbnail, viewer-image, and web-video outputs. It exits with status 1 if any are
-  missing; it does not modify the thumbnail tree.
+  missing; it does not modify the thumbnail tree. It prints "Scanning album:
+  NAME" for each album as it goes (missing files are listed indented under
+  their album) and ends with "Checked N expected file(s) in M album(s)" and the
+  number of missing files.
 - `photina thumbnails disk-usage [-l|--list]` is read-only and reports the disk usage of
   `THUMBNAILS_DIR` grouped by output kind: `thumbnail` (plain `<name>.webp`),
   `xs`, `sm`, `me`, `la`, `xl`, `video` (`.web.mp4`), and `other` (shown only

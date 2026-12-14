@@ -93,8 +93,11 @@ func TestCheckListsMissingOutputs(t *testing.T) {
 	if err := Check(lib, albums, thumbs); err == nil {
 		t.Fatal("missing thumbnails must fail")
 	}
-	if !strings.Contains(stdout.String(), "Missing thumbnail: Album/photo.jpg.webp") ||
-		!strings.Contains(stdout.String(), "Album/photo.jpg_xs.webp") {
+	if !strings.Contains(stdout.String(), "Scanning album: Album\n") ||
+		!strings.Contains(stdout.String(), "\tMissing thumbnail: Album/photo.jpg.webp") ||
+		!strings.Contains(stdout.String(), "Album/photo.jpg_xs.webp") ||
+		!strings.Contains(stdout.String(), "Checked 5 expected file(s) in 1 album(s)") ||
+		!strings.Contains(stdout.String(), "5 missing thumbnail file(s)") {
 		t.Errorf("output: %s", stdout)
 	}
 	for _, s := range []string{".webp", "_xs.webp", "_sm.webp", "_me.webp", "_la.webp"} {
