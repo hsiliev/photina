@@ -110,6 +110,12 @@ fallbacks, like the existing NanoGallery CDN assets).
   cover or title area of the header also closes the panel (the buttons keep
   their own actions). On phones only
   the innermost header stays pinned.
+- **Phone width (up to 599px).** Nesting must not eat the width: the page
+  margin is `.5rem`, a panel's amber edge is 3px and its body padding `.5rem`,
+  so two nested levels still leave about 350px at a 390px screen. Top-level
+  tiles stay in 2 columns; grids inside panels (`.panel .grid`, `.year .grid`)
+  use 3 equal columns with smaller tile padding and text. Do not return to
+  `auto-fill` there: it gave only 2 columns.
 - **Sub-album grouping.** Sub-album titles are parsed client-side with the same
   rules as `gallery_find_child_albums` (first complete date; bare year; month
   1-12, day 1-31; dots also work as separators) to show a year heading per

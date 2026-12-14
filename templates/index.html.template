@@ -95,7 +95,18 @@
       .p-head p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .pager{gap:.25rem}.pager button,.xbtn{padding:.35rem .55rem}
     }
-    @media (max-width:599px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:599px){
+      /* phones: shave the frame around every nesting level and show three photo/album columns inside panels */
+      main{padding:1rem .5rem 3rem}
+      .grid{grid-template-columns:repeat(2,1fr)}
+      .panel{border-left-width:3px}
+      .p-body{padding:.75rem .5rem 1rem}
+      .p-head{padding-left:.25rem}
+      .panel .grid,.year .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem .5rem}
+      .panel .tile,.year .tile{padding:.3rem .3rem .5rem}
+      .panel .name,.year .name{margin:.4rem .15rem 0;font-size:.9375rem}
+      .panel .when,.panel .count,.year .when,.year .count{margin-left:.15rem;margin-right:.15rem;font-size:.75rem}
+    }
     @media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
   </style>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
