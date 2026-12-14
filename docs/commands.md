@@ -9,7 +9,11 @@ the project notes in [AGENTS.md](../AGENTS.md); keep both in sync.
 only). The repository root holds the compiled `photina-linux-amd64` and
 `photina-linux-arm64` (git-ignored; downloaded by `scripts/update.sh` or built
 by `./build.sh`) and the `./photina` launcher script, which runs the one matching
-`uname -m` (x86_64 or aarch64). CI builds both and attaches them with `SHA256SUMS` to a GitHub release on
+`uname -m` (x86_64 or aarch64) after verifying it: `update.sh` and `build.sh`
+write `<binary>.release` (SHA-256 line plus `tag=<release>`, `tag=local` for a
+local build). The launcher refuses to run a binary whose hash differs from that
+record, warns when the recorded release differs from the checked-out tag or no
+record exists, and `PHOTINA_SKIP_VERIFY=1` disables the checks. CI builds both and attaches them with `SHA256SUMS` to a GitHub release on
 `v*` tags. `scripts/update.sh` links `./photina` into
 `/usr/local/bin`. `src/main.go` reads `src/templates/` and `src/assets/` from disk (next to the binary after resolving symlinks, or `PHOTINA_SRC`) and hands them to
 `src/internal/cli`, which dispatches the commands. Path traversal, parallel

@@ -14,7 +14,8 @@ Clone the repository and use it directly. The compiled Linux binaries
 in git: `scripts/update.sh` downloads the one for the machine from the GitHub
 release that matches the checked-out tag (else the latest release) and
 verifies its SHA-256 checksum. The `photina` launcher in the repository root
-runs it; no Go is needed. The binary reads its page templates from
+verifies the binary against the recorded checksum and runs it; no Go is
+needed. The binary reads its page templates from
 `src/templates` and `src/assets` in the clone, so keep it in the repository
 root.
 

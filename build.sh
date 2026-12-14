@@ -8,4 +8,6 @@ cd -- "$root"
 for arch in amd64 arm64; do
   echo "Building photina-linux-$arch"
   CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags '-s -w' -o "$root/photina-linux-$arch" ./src
+  # Record the hash so the launcher can verify the binary (see ./photina).
+  (cd "$root" && printf '%s\ntag=local\n' "$(sha256sum "photina-linux-$arch")" > "photina-linux-$arch.release")
 done

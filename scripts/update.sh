@@ -64,6 +64,8 @@ download_binary() {
     (cd "$tmp" && grep -F " $name" SHA256SUMS | sha256sum -c --quiet -) || { rm -rf "$tmp"; die "checksum mismatch for $name"; }
     chmod 0755 "$tmp/$name"
     mv -f "$tmp/$name" "$repo_dir/$name"
+    # Record hash and release so the ./photina launcher can verify the binary.
+    printf '%s\ntag=%s\n' "$(grep -F " $name" "$tmp/SHA256SUMS")" "$tag" > "$repo_dir/$name.release"
     rm -rf "$tmp"
   else
     rm -rf "$tmp"
