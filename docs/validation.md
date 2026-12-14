@@ -49,8 +49,10 @@ it in Firefox): tiles keep their position when an album opens; Previous/Next
 and Newer/Older switch albums; Back/forward and a pasted `#/Album/Sub-album`
 link restore the open path; Escape closes the innermost panel; the photo
 gallery inside a panel loads and does not blank the hash; search and the
-letter strip work; at 390px the bar does not overlap tiles and only the
-innermost panel header is pinned.
+letter strip work; at 390px only the innermost open album is shown, the
+pinned bar shows the trail (`‹ Album › Sub-album`), `‹`, a crumb and the
+phone's Back button each go up one level, and the parent list keeps its scroll
+position (an iframe 390px wide works for this check).
 
 Language check: a first visit shows Bulgarian (`<html lang=bg>`); `EN` switches
 all text (title, search, counts and plurals, month names, panel buttons, loading

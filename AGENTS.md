@@ -116,9 +116,11 @@ serving.
 - Fragments hold hidden `.album-child` records with counts, not markup to
   display; bump `gallery_fragment_version` when that markup or the NanoGallery
   options change. It is 16 now; never lower it.
-- On phones (up to 599px) grids inside panels use 3 columns and the nesting
-  frame (page margin, panel edge, body padding) is kept minimal; top-level
-  tiles stay at 2 columns. Details in docs/gallery.md.
+- On phones (up to 599px) an open album replaces the list (drill-down): CSS
+  hides all but the innermost open panel, and a trail in the pinned bar
+  (`body.deep`) goes up levels. The nested-panel DOM and hash routing are
+  unchanged; do not add phone-only markup to fragments. Details in
+  docs/gallery.md.
 - Run NanoGallery with `locationHash:false`; the page owns the URL hash.
 - UI text is localized (Bulgarian default, English) through the `STRINGS`
   dictionary in `templates/index.html.template`; add new user-visible text to

@@ -95,17 +95,59 @@
       .p-head p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .pager{gap:.25rem}.pager button,.xbtn{padding:.35rem .55rem}
     }
+    /* trail: only shown on phones, inside an open album */
+    .up,.trail{display:none}
     @media (max-width:599px){
-      /* phones: shave the frame around every nesting level and show three photo/album columns inside panels */
       main{padding:1rem .5rem 3rem}
       .grid{grid-template-columns:repeat(2,1fr)}
-      .panel{border-left-width:3px}
-      .p-body{padding:.75rem .5rem 1rem}
-      .p-head{padding-left:.25rem}
-      .panel .grid,.year .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem .5rem}
-      .panel .tile,.year .tile{padding:.3rem .3rem .5rem}
-      .panel .name,.year .name{margin:.4rem .15rem 0;font-size:.9375rem}
-      .panel .when,.panel .count,.year .when,.year .count{margin-left:.15rem;margin-right:.15rem;font-size:.75rem}
+
+      /* Phones drill down: an open album replaces the list instead of nesting inside it. The DOM keeps its
+         nested panels; everything except the innermost open panel is hidden, and the trail in the pinned bar
+         shows where you are. */
+      body.deep{--tb:3.25rem}
+      body.deep h1{display:none}
+      body.deep main{padding:0 0 3rem}
+      body.deep .tb{display:flex;height:3.25rem;padding:0 .5rem 0 .25rem}
+      body.deep .find,body.deep .letters,body.deep .tb-end{display:none}
+      body.deep .up{display:block;flex:none;width:2.5rem;height:2.5rem;padding:0;font-size:1.75rem;line-height:1;text-align:center;color:var(--amber);background:none;border:0;cursor:pointer}
+      body.deep .trail{display:flex;flex:1;min-width:0;align-items:center;gap:.4rem;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:.9375rem;color:var(--fog)}
+      .trail::-webkit-scrollbar{display:none}
+      .trail button{flex:none;padding:.6rem .1rem;background:none;border:0;cursor:pointer;color:var(--fog)}
+      .trail b{flex:none;font-weight:600;color:var(--print)}
+      .trail i{flex:none;font-style:normal;color:var(--line)}
+      .grid:has(>.panel)>.tile,.panel:has(.panel)>.p-head{display:none}
+      .p-body:has(.panel)>:not(.grid):not(.years){display:none}
+      .years:has(.panel)>.year:not(:has(.panel)),.year:has(.panel)>h3{display:none}
+
+      .panel,.panel .panel{background:none;border-left:0}
+      .p-head{position:static;height:auto;flex-wrap:wrap;gap:.75rem;padding:1rem .75rem .5rem;background:none;box-shadow:none;cursor:default}
+      .p-head .t{flex:1 1 100%}
+      .p-head h3{font-size:1.75rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+      .p-head p{white-space:normal}
+      .pager{flex:1 1 100%;gap:.4rem}.pager button,.panel .panel .pager button{padding:.35rem .8rem;background:var(--deep)}
+      .xbtn{display:none}
+      .p-body{padding:0 0 2rem}
+      .p-body>.grid,.p-body>.years{margin-bottom:0}
+      .status{padding:1.5rem .75rem}
+
+      /* albums inside an album are rows: a small cover, the name across the width, date and counts below */
+      .years,.year{gap:0}
+      .year-t{position:sticky;top:var(--tb);z-index:5;margin:0;padding:.35rem .75rem;background:var(--deep);font:600 1.125rem/1.2 var(--serif);color:var(--fog)}
+      .year-t.undated{padding-top:.35rem;font:500 1rem/1.3 var(--sans)}
+      .panel .grid,.year .grid{grid-template-columns:1fr;gap:0}
+      .panel .tile,.year .tile{display:grid;grid-template-columns:4.5rem auto 1fr auto;align-items:center;column-gap:.85rem;width:100%;height:auto;padding:.55rem .75rem;color:var(--print);background:none;border-bottom:1px solid var(--line);border-radius:0}
+      .panel .tile:hover,.year .tile:hover{transform:none}
+      .panel .tile .cover,.year .tile .cover{grid-column:1;grid-row:1/3;border-radius:2px}
+      .panel .tile .name,.year .tile .name{grid-column:2/4;grid-row:1;margin:0;font-size:1.0625rem;color:var(--print)}
+      .panel .tile .when,.year .tile .when{grid-column:2;grid-row:2;margin:.1rem 0 0;font-size:.8125rem;color:var(--fog)}
+      .panel .tile .count,.year .tile .count{grid-column:3;grid-row:2;margin:.1rem 0 0;font-size:.8125rem;color:var(--fog)}
+      .panel .tile .when+.name+.count,.year .tile .when+.name+.count{margin-left:.6rem}
+      .panel .tile .cover+.name+.count,.year .tile .cover+.name+.count{grid-column:2/4}
+      .panel .tile::after,.year .tile::after{content:"\203A";grid-column:4;grid-row:1/3;font-size:1.5rem;color:var(--amber)}
+    }
+    @media (max-width:599px) and (prefers-reduced-motion:no-preference){
+      .panel.enter{animation:enter .22s ease-out}
+      @keyframes enter{from{transform:translateX(16%);opacity:0}to{transform:none;opacity:1}}
     }
     @media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
   </style>
@@ -121,7 +163,7 @@ const photinaAlbums = [__ALBUM_LIST__];
   const STRINGS = {
     bg: {
       title: 'Фотогалерия', find: 'Търсене на албум', jump: 'Към буква', language: 'Език',
-      previous: 'Предишен', next: 'Следващ', newer: 'По-нов', older: 'По-стар', close: 'Затвори', clickClose: 'Щракнете, за да затворите',
+      up: 'Нагоре', path: 'Път', previous: 'Предишен', next: 'Следващ', newer: 'По-нов', older: 'По-стар', close: 'Затвори', clickClose: 'Щракнете, за да затворите',
       loading: 'Зареждане…', failed: 'Албумът не може да бъде зареден.', noMatch: 'Няма албум с такова име.', undated: 'Без дата',
       empty: 'Все още няма албуми.',
       months: ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'],
@@ -131,7 +173,7 @@ const photinaAlbums = [__ALBUM_LIST__];
     },
     en: {
       title: 'Photo gallery', find: 'Find an album', jump: 'Jump to letter', language: 'Language',
-      previous: 'Previous', next: 'Next', newer: 'Newer', older: 'Older', close: 'Close', clickClose: 'Click to close',
+      up: 'Up one level', path: 'Location', previous: 'Previous', next: 'Next', newer: 'Newer', older: 'Older', close: 'Close', clickClose: 'Click to close',
       loading: 'Loading…', failed: 'Unable to load this album.', noMatch: 'No album matches that name.', undated: 'Undated',
       empty: 'No albums are available yet.',
       months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -164,6 +206,7 @@ const photinaAlbums = [__ALBUM_LIST__];
   const button = (cls, text, onClick) => { const b = h('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
   const countText = n => [n.albums && t().album(n.albums), n.photos && t().photo(n.photos)].filter(Boolean).join(', ');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const phone = matchMedia('(max-width:599px)');
 
   /* Same rules as gallery_find_child_albums: the first complete date wins; a bare year counts too. */
   /* Dates at the start of a name, as written in the albums (only the start date decides the generator's order):
@@ -313,11 +356,17 @@ const photinaAlbums = [__ALBUM_LIST__];
   };
 
   /* One controller per set of tiles: one open panel at a time, Previous/Next across all of them. */
+  const saved = new Map(); /* phones: scroll position of a list while one of its albums is open */
   const controller = (lvl, parentPath) => {
-    const order = []; let cur = null;
+    const order = []; let cur = null; const key = parentPath.join('/');
     const shut = () => { if (!cur) return; cur.tile.classList.remove('is-open'); cur.tile.setAttribute('aria-expanded', 'false'); cur.panel.remove(); cur = null; };
-    const hide = notify => { shut(); if (notify) writePath(parentPath); };
+    const hide = notify => {
+      const was = !!cur; shut();
+      if (was && phone.matches) requestAnimationFrame(() => scrollTo(0, saved.get(key) ?? 0));
+      if (notify) writePath(parentPath);
+    };
     const show = (rec, {notify, scroll}) => {
+      if (!cur && phone.matches) saved.set(key, scrollY);
       shut();
       const node = rec.node, path = [...parentPath, node.title], index = order.indexOf(rec);
       const panel = h('div', 'panel'); panel.style.setProperty('--lvl', Math.min(lvl, 2));
@@ -331,9 +380,10 @@ const photinaAlbums = [__ALBUM_LIST__];
       head.append(pager, button('xbtn', t().close, close));
       /* the cover and title also close the panel; the buttons keep their own actions */
       head.title = t().clickClose;
-      head.addEventListener('click', e => { if (!e.target.closest('button')) close(); });
+      head.addEventListener('click', e => { if (!phone.matches && !e.target.closest('button')) close(); });
       const status = h('p', 'status', t().loading); status.setAttribute('role', 'status');
       panel.append(head, status);
+      if (phone.matches && !reduced.matches) { panel.classList.add('enter'); panel.addEventListener('animationend', () => panel.classList.remove('enter'), {once: true}); }
       rec.tile.after(panel); rec.tile.classList.add('is-open'); rec.tile.setAttribute('aria-expanded', 'true');
       rec.panel = panel; cur = rec;
       rec.ready = loadBody(node, lvl + 1, path).then(({body, ctl, start}) => {
@@ -342,6 +392,7 @@ const photinaAlbums = [__ALBUM_LIST__];
       }).catch(() => { if (rec.panel === panel) status.textContent = t().failed; return null; });
       if (notify) writePath(path);
       requestAnimationFrame(() => {
+        if (phone.matches) { if (scroll) scrollTo(0, 0); return; }
         const top = panel.getBoundingClientRect().top;
         if (scroll && (top > innerHeight * .55 || top < parseFloat(getComputedStyle(panel).scrollMarginTop))) {
           panel.scrollIntoView({block: 'start', behavior: reduced.matches ? 'auto' : 'smooth'});
@@ -379,8 +430,22 @@ const photinaAlbums = [__ALBUM_LIST__];
     const b = button('', label, () => setLanguage(code)); b.lang = code; langButtons[code] = b; switcher.append(b);
   }
   const end = h('div', 'tb-end'); end.append(total, switcher);
-  bar.append(find, letters, end);
+  const up = button('up', '‹', () => writePath(readPath().slice(0, -1)));
+  const trail = h('nav', 'trail');
+  bar.append(up, trail, find, letters, end);
   const host = h('div'); root.append(bar, host);
+
+  /* Phones: the pinned bar shows the open path as `‹ Album › Sub-album`; every part goes up to that level. */
+  const showTrail = path => {
+    document.body.classList.toggle('deep', path.length > 0);
+    up.setAttribute('aria-label', t().up); trail.setAttribute('aria-label', t().path);
+    trail.replaceChildren();
+    path.forEach((title, i) => {
+      const name = dated({title}).name;
+      if (i) trail.append(h('i', '', '›'));
+      trail.append(i === path.length - 1 ? h('b', '', name) : button('', name, () => writePath(path.slice(0, i + 1))));
+    });
+  };
 
   let query = '', topCtl = null, token = 0;
   /* Every album at any depth whose own name contains the query, as a path of titles; generator order. */
@@ -409,6 +474,7 @@ const photinaAlbums = [__ALBUM_LIST__];
   /* Open the albums named in the address bar, one level at a time. */
   const applyPath = async scroll => {
     const mine = ++token, path = readPath();
+    showTrail(path);
     for (let ctl = topCtl, i = 0; ctl; i++) {
       const rec = ctl.sync(path[i] ?? null, scroll);
       if (!rec) return;
@@ -423,7 +489,7 @@ const photinaAlbums = [__ALBUM_LIST__];
     for (const code in langButtons) langButtons[code].setAttribute('aria-pressed', String(code === lang));
     if (searching) {
       const hits = search();
-      topCtl = null; token++;
+      topCtl = null; token++; showTrail([]);
       total.textContent = t().results(hits.length);
       if (hits.length) showResults(hits); else host.append(h('p', 'status', t().noMatch));
       return;

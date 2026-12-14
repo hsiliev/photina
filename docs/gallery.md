@@ -108,14 +108,27 @@ fallbacks, like the existing NanoGallery CDN assets).
   up to 2): cover, name, date, counts, Previous/Next (Newer/Older for dated
   sub-albums) that switch albums without closing, and Close. Clicking the
   cover or title area of the header also closes the panel (the buttons keep
-  their own actions). On phones only
-  the innermost header stays pinned.
-- **Phone width (up to 599px).** Nesting must not eat the width: the page
-  margin is `.5rem`, a panel's amber edge is 3px and its body padding `.5rem`,
-  so two nested levels still leave about 350px at a 390px screen. Top-level
-  tiles stay in 2 columns; grids inside panels (`.panel .grid`, `.year .grid`)
-  use 3 equal columns with smaller tile padding and text. Do not return to
-  `auto-fill` there: it gave only 2 columns.
+  their own actions). Phones use the trail and a plain heading instead
+  (see below).
+- **Phones drill down (up to 599px).** An open album replaces the list; it
+  does not nest inside it. The DOM is unchanged (nested panels as next
+  siblings of their tiles), and CSS (`:has()`) hides everything except the
+  innermost open panel: the tiles of a grid that holds an open panel, the
+  parent panel's header and its own photos, and year sections without the open
+  panel. `body.deep` (set by `showTrail` from the address bar) drops the `h1`
+  and the search/letter/language controls from the pinned bar and shows a
+  trail there: `‹` goes up one level and each earlier crumb goes to that
+  level (all via `writePath`, so the phone's Back button also goes up). Crumb
+  names use the date-stripped name. Albums inside an album are rows (4.5rem
+  cover, name across the width, date and counts below, a `›`), year headings
+  are sticky strips under the bar, and the panel header is a plain heading
+  with the count and Previous/Next (Newer/Older); there is no Close button
+  and tapping the header does nothing. The panel has no amber edge or
+  padding, so photos run edge to edge (NanoGallery sizes its own thumbnails,
+  so a few pixels may stay free on the right). The newly opened panel slides
+  in (`.enter`, skipped for `prefers-reduced-motion`). The scroll position of
+  a list is saved when an album opens and restored when going back. Top-level
+  tiles stay two columns. Widths from 600px up keep the nested panels.
 - **Sub-album grouping.** Sub-album titles are parsed client-side with the same
   rules as `gallery_find_child_albums` (first complete date; bare year; month
   1-12, day 1-31; dots also work as separators) to show a year heading per
