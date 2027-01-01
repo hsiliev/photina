@@ -149,12 +149,16 @@ photina completion [bash|zsh]
   It finally appends `set -g mouse on` to `~/.tmux.conf` (created if missing)
   unless a `set -g mouse on` line already exists, so reruns stay idempotent.
 - `./scripts/update.sh [--no-pull]` first updates the repository like the sibling
-  Hermes and Ilios updaters (`git fetch --all --prune`, `git pull --ff-only`,
+  Hermes and Ilios updaters (`git fetch --all --prune --tags --force`,
+  `git pull --ff-only`,
   else `git pull --rebase`; then it re-runs itself with `--no-pull` because
   the pull may have replaced the script), then downloads the binary for this machine from the **latest** GitHub
   release (the tag comes from the `/releases/latest` redirect), verifies its
   SHA-256 against `SHA256SUMS`, and warns "the sources and the binary do not
-  match" when the checkout is not exactly that tag. Warnings go to stderr
+  match" when the checkout is not exactly that tag. `--tags --force` on the
+  fetch is deliberate: a release tag may be moved to a newer commit, and git
+  never updates an existing local tag without `--force`, which would otherwise
+  leave the exact-match check reporting a stale tag and warning spuriously. Warnings go to stderr
   through a `warn` helper that colors them red on a terminal and stays plain
   when stderr is redirected or piped. `PHOTINA_REPO` and
   `PHOTINA_RELEASE_URL` override the source; an existing binary is kept if the

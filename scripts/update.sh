@@ -38,7 +38,10 @@ if (( pull )); then
   command -v git >/dev/null || die 'git is required'
   cd -- "$repo_dir"
   echo "Pulling changes (branch: $(git rev-parse --abbrev-ref HEAD))"
-  git fetch --all --prune
+  # --tags --force so a release tag that was moved to a newer commit is
+  # updated locally; git never clobbers an existing tag otherwise, which would
+  # leave "git describe --exact-match" below reporting a stale tag.
+  git fetch --all --prune --tags --force
   git pull --ff-only || git pull --rebase
   # The pull may have replaced this script: continue in the new copy.
   exec "$script_dir/update.sh" --no-pull
