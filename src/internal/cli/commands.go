@@ -444,6 +444,36 @@ func caddyUpdate(rest []string, assets fs.FS) error {
 	return caddy.Reload(settings.Caddyfile)
 }
 
+// ---- update ----
+
+// update runs the full refresh: thumbnails, metadata, then the admin and guest
+// galleries (which also rewrite the Caddy block and reload). It is the four
+// steps one after another, stopping at the first failure. The cache lock
+// (thumbnails, metadata) and the gallery lock (both galleries) are each taken
+// once and held for the whole run, because lock.Acquire is a no-op for a lock
+// this process already holds.
+func update(rest []string, assets fs.FS) error {
+	if err := noArgs(rest, "photina update"); err != nil {
+		return err
+	}
+	steps := []struct {
+		name string
+		run  func() error
+	}{
+		{"thumbnails update", func() error { return thumbnailsUpdate(nil) }},
+		{"metadata update", func() error { return metadataUpdate(nil) }},
+		{"gallery update admin", func() error { return galleryUpdate([]string{"admin"}, assets) }},
+		{"gallery update guest", func() error { return galleryUpdate([]string{"guest"}, assets) }},
+	}
+	for _, s := range steps {
+		ui.Printf("==> photina %s\n", s.name)
+		if err := s.run(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // ---- images ----
 
 func duplicatesCheck(rest []string) error {

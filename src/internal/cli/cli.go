@@ -14,6 +14,8 @@ import (
 const usageText = `Usage: photina COMMAND ACTION [ARGUMENTS]
 
 Commands:
+  update                                  thumbnails, metadata, then the admin
+                                          and guest galleries, in that order
   thumbnails update                       generate thumbnails, viewer images,
                                           and web videos
   thumbnails check                        list missing thumbnails (exit 1 if any)
@@ -57,6 +59,8 @@ func Run(args []string, assets fs.FS) error {
 		return nil
 	case "completion":
 		return completion(args[1:])
+	case "update":
+		return update(args[1:], assets)
 	}
 	if len(args) < 2 {
 		return fail()

@@ -76,7 +76,10 @@ README.md                 end-user installation and usage
 
 ## CLI
 
-Use `photina thumbnails update|check|disk-usage|delete`,
+Use `photina update` (runs `thumbnails update`, `metadata update`,
+`gallery update admin`, `gallery update guest` in order, stopping at the first
+failure),
+`photina thumbnails update|check|disk-usage|delete`,
 `photina metadata update|delete` (thumbnails and metadata are separate caches),
 `photina gallery update|delete admin|guest`, `photina caddy update`,
 `photina images duplicates check|eliminate`, `photina images fix-names [DIR]`
@@ -124,7 +127,9 @@ Go is needed to run (binaries come from releases). Building and testing need Go 
 - Locks (`syscall.Flock` on `${TMPDIR:-/tmp}/photina-<kind>-<cksum>.lock`,
   `cache` keyed by THUMBNAILS_DIR, `gallery` by OUTPUT_DIR) are held until the
   command ends. `cksum` is POSIX cksum (`src/internal/cksum`), used for the
-  lock and fragment marker names.
+  lock and fragment marker names. Re-acquiring a lock the same process already
+  holds is a no-op, so `photina update` can hold one cache lock and one gallery
+  lock across its four steps.
 - Sorting is byte-wise (C locale); output files are 0644.
 - Gallery output format is frozen; keep the `FragmentVersion` rule below. The
   template map is read-only while goroutines render (guarded by `go test

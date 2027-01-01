@@ -48,3 +48,28 @@ func TestFreeLockIsAcquired(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReacquiringOwnLockIsANoOp(t *testing.T) {
+	testutil.Capture(t)
+	t.Setenv("TMPDIR", t.TempDir())
+	ReleaseAll() // other tests may leave locks held in this process
+	defer ReleaseAll()
+	// A single process may take a lock it already holds (as "photina update"
+	// runs several steps that share the cache or gallery lock).
+	if err := Acquire(Cache, "/thumbs"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Acquire(Cache, "/thumbs"); err != nil {
+		t.Fatalf("second Acquire of the same lock must succeed: %v", err)
+	}
+	if len(held) != 1 {
+		t.Errorf("a re-acquired lock must not be opened twice: held = %d", len(held))
+	}
+	// A different target is still a separate lock.
+	if err := Acquire(Cache, "/other"); err != nil {
+		t.Fatal(err)
+	}
+	if len(held) != 2 {
+		t.Errorf("a different target is a separate lock: held = %d", len(held))
+	}
+}

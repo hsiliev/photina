@@ -123,7 +123,14 @@ size (`xs`, `sm`, `me`, `la`, `xl`), and web videos, plus a total. Add
 
 ## Update the gallery
 
-When media is added or removed, update the caches and both galleries:
+When media is added or removed, update the caches and both galleries with a
+single command:
+
+```bash
+photina update
+```
+
+It runs these four steps in order and stops at the first failure:
 
 ```bash
 photina thumbnails update
@@ -132,7 +139,8 @@ photina gallery update admin
 photina gallery update guest
 ```
 
-To generate only one gallery, use:
+To run one of those steps on its own, use it directly. To generate only one
+gallery, use:
 
 ```bash
 photina gallery update admin

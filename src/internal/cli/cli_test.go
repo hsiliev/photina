@@ -43,6 +43,7 @@ func TestUsageErrorsExitWithStatusTwo(t *testing.T) {
 		{"directory"}, {"directory", "layout"}, {"directory", "layout", "bogus"},
 		{"directory", "layout", "create"}, {"directory", "layout", "create", "a", "b", "c"},
 		{"directory", "layout", "cleanup", "a", "b"},
+		{"update", "extra"},
 	} {
 		if code, _, stderr := run(t, args...); code != 2 || !strings.Contains(stderr, "sage") {
 			t.Errorf("%v: code %d, stderr %q", args, code, stderr)
@@ -189,6 +190,23 @@ esac`,
 func TestDirectoryLayoutHelpExitsZero(t *testing.T) {
 	if code, out, _ := run(t, "directory", "layout", "create", "--help"); code != 0 || !strings.Contains(out, "Mirror the album directory") {
 		t.Errorf("create --help: %d %s", code, out)
+	}
+}
+
+func TestUpdateRunsStepsInOrder(t *testing.T) {
+	setup(t) // valid config, but no albums directory exists yet
+	// "update" dispatches to the first step (thumbnails update), which prints
+	// its header and then fails because the albums directory is missing. This
+	// proves the single-word command is dispatched and runs the steps.
+	code, out, stderr := run(t, "update")
+	if code != 1 || !strings.Contains(stderr, "albums directory does not exist") {
+		t.Fatalf("update: code %d stderr %q", code, stderr)
+	}
+	if !strings.Contains(out, "==> photina thumbnails update") {
+		t.Errorf("update must announce each step: %q", out)
+	}
+	if strings.Contains(out, "==> photina metadata update") {
+		t.Error("update must stop at the first failing step")
 	}
 }
 

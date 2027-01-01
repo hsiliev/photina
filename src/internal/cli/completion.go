@@ -27,7 +27,7 @@ _photina() {
   local cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD-1]}
   local words=
   case $COMP_CWORD in
-    1) words='thumbnails metadata gallery caddy images directory completion' ;;
+    1) words='update thumbnails metadata gallery caddy images directory completion' ;;
     2) case ${COMP_WORDS[1]} in
          thumbnails) words='update delete check disk-usage' ;;
          metadata|gallery) words='update delete' ;;

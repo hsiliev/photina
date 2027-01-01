@@ -22,6 +22,7 @@ hashing) and `sudo`/`systemctl` (Caddy reload) run as external programs.
 `scripts/install.sh`, `scripts/update.sh`, `build.sh` and the `photina` launcher are the only shell scripts.
 
 ```text
+photina update
 photina thumbnails update
 photina thumbnails delete ALBUM | all
 photina thumbnails delete [-n|--dry-run] --size SIZE[,SIZE...]   (xs sm me la xl)
@@ -60,6 +61,14 @@ photina completion [bash|zsh]
 
 ## Main commands
 
+- `photina update` runs the full refresh in one process: `thumbnails update`,
+  `metadata update`, `gallery update admin`, then `gallery update guest`, in
+  that order, announcing each step with a `==> photina <step>` line and
+  stopping at the first failure (its exit status). It takes no arguments (extra
+  arguments exit 2). Each step takes its own locks, but the cache lock
+  (thumbnails, metadata) and the gallery lock (both galleries) are each acquired
+  once and held for the whole run: `lock.Acquire` is a no-op for a lock the
+  process already holds (see "Locking"), so the steps do not block each other.
 - `photina thumbnails update` generates/reuses thumbnails, viewer images (see
   "Viewer image variants") and web video previews, and removes stale
   thumbnail files and empty thumbnail directories for deleted albums.
@@ -254,7 +263,11 @@ removed, or changed media.
 
 `lock.Acquire(kind, target)` (`src/internal/lock`) takes a non-blocking
 `flock` held until the command ends (`lock.ReleaseAll`) and writes the holder's PID and
-script name into the lock file. Two kinds exist:
+script name into the lock file. Re-acquiring a lock the same process already
+holds is a no-op (it returns without opening a second descriptor), so a single
+command may run several steps that share a lock — `photina update` holds the
+`cache` lock across its thumbnails and metadata steps and the `gallery` lock
+across both gallery steps. Two kinds exist:
 
 - `cache` (keyed by `THUMBNAILS_DIR`): `photina thumbnails update`,
   `photina metadata update`, `photina thumbnails delete`, `photina metadata delete`
@@ -262,6 +275,10 @@ script name into the lock file. Two kinds exist:
   runs were once seen at the same time on the server).
 - `gallery` (keyed by `OUTPUT_DIR`): `gallery update`, `gallery delete` and
   `caddy update`, so admin, guest and the shared Caddyfile are serialized.
+
+`photina update` takes both (the `cache` lock for its thumbnails and metadata
+steps, the `gallery` lock for its gallery steps) and holds each for the whole
+run.
 
 Lock files are `${TMPDIR:-/tmp}/photina-<kind>-<cksum of the directory>.lock` (POSIX `cksum` in `src/internal/cksum`),
 outside the protected directories so cleanup and deletion never see them.
