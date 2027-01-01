@@ -33,7 +33,7 @@ photina gallery update admin|guest
 photina gallery delete admin|guest
 photina caddy update
 photina images duplicates check | eliminate
-photina images fix-names [-n|--dry-run] [-l|--max-length N] DIRECTORY
+photina images fix-names [-n|--dry-run] [-l|--max-length N] [DIRECTORY]
 photina images split-by-year DIRECTORY
 photina directory layout create HOST [DESTINATION]
 photina directory layout cleanup [DIRECTORY]
@@ -164,10 +164,12 @@ photina completion [bash|zsh]
   parallel. Only all-lowercase or all-uppercase extensions match. It uses
   `os.Rename`, so an existing file of the same name in the year directory is
   overwritten.
-- `photina images fix-names [-n|--dry-run] DIRECTORY` makes names SMB-safe. It renames
+- `photina images fix-names [-n|--dry-run] [DIRECTORY]` makes names SMB-safe. It renames
   files and directories below DIRECTORY whose names end with spaces or dots,
   deepest entries first (post-order walk) so parent renames never invalidate
-  pending paths. DIRECTORY itself is not renamed. Names that would become
+  pending paths. DIRECTORY itself is not renamed. When DIRECTORY is omitted it
+  defaults to `ALBUMS_DIR` from the configuration (the only case in which this
+  command reads the config); an explicit DIRECTORY needs no config. Names that would become
   empty or collide with an existing entry are skipped with a warning. It also
   reports (never renames) names containing characters SMB cannot store:
   `\ : * ? " < > |`, control characters, and the private-use characters
@@ -182,8 +184,8 @@ photina completion [bash|zsh]
   directories) and the result stays within 255 bytes (`shortenName`); lengths
   count characters (runes). Shortened-name
   collisions are skipped like other collisions. Exit status is 1 when
-  anything was skipped or forbidden. It never overwrites and does not read the
-  Photina config. Names the SMB server cannot represent (trailing space or
+  anything was skipped or forbidden. It never overwrites, and reads the
+  configuration only to resolve the default DIRECTORY. Names the SMB server cannot represent (trailing space or
   dot, illegal characters) are exposed by a CIFS mount only as Samba-mangled
   aliases such as `2KT24Y~W`, which cannot be opened; the real name never
   reaches the client, so it cannot be shown or renamed through that mount.

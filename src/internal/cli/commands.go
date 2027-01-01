@@ -471,9 +471,10 @@ func duplicatesEliminate(rest []string) error {
 		realpathM(c.Get("METADATA_DIR", config.DefaultMetadata)))
 }
 
-const fixNamesUsage = `Usage: photina images fix-names [-n|--dry-run] [-l|--max-length N] DIRECTORY
+const fixNamesUsage = `Usage: photina images fix-names [-n|--dry-run] [-l|--max-length N] [DIRECTORY]
 
-Make names below DIRECTORY safe for SMB/CIFS shares:
+Make names below DIRECTORY (default: ALBUMS_DIR from the configuration) safe
+for SMB/CIFS shares:
 
   * rename files and directories whose names end with spaces or dots,
     removing the trailing spaces and dots (DIRECTORY itself is never renamed);
@@ -500,6 +501,19 @@ mangled aliases were found, or names with forbidden characters were found.
 `
 
 func fixNames(rest []string) error {
+	o, dirs, err := parseFixNamesArgs(rest)
+	if err != nil {
+		return err
+	}
+	if o.Dir, err = fixNamesTarget(dirs); err != nil {
+		return err
+	}
+	return images.FixNames(o)
+}
+
+// parseFixNamesArgs reads the fix-names flags and the positional directories.
+// -h/--help prints usage and returns a zero-status error so the caller stops.
+func parseFixNamesArgs(rest []string) (images.FixNamesOptions, []string, error) {
 	o := images.FixNamesOptions{MaxLength: 100}
 	var dirs []string
 	for i := 0; i < len(rest); i++ {
@@ -512,25 +526,38 @@ func fixNames(rest []string) error {
 				n, _ = strconv.Atoi(rest[i+1])
 			}
 			if n < 8 {
-				return ui.Errorf("--max-length needs a number >= 8")
+				return o, nil, ui.Errorf("--max-length needs a number >= 8")
 			}
 			o.MaxLength = n
 			i++
 		case "-h", "--help":
 			ui.Printf("%s", fixNamesUsage)
-			return nil
+			return o, nil, ui.Status(0)
 		default:
 			if hasPrefixAny(a, "-") {
-				return usageError(fixNamesUsage)
+				return o, nil, usageError(fixNamesUsage)
 			}
 			dirs = append(dirs, a)
 		}
 	}
-	if len(dirs) != 1 {
-		return usageError(fixNamesUsage)
+	return o, dirs, nil
+}
+
+// fixNamesTarget resolves the directory fix-names works on: the one given, or
+// ALBUMS_DIR from the configuration when none was given.
+func fixNamesTarget(dirs []string) (string, error) {
+	switch len(dirs) {
+	case 0:
+		c, err := config.Load()
+		if err != nil {
+			return "", err
+		}
+		return realpathM(c.Get("ALBUMS_DIR", config.DefaultAlbums)), nil
+	case 1:
+		return dirs[0], nil
+	default:
+		return "", usageError(fixNamesUsage)
 	}
-	o.Dir = dirs[0]
-	return images.FixNames(o)
 }
 
 func splitByYear(rest []string) error {

@@ -37,7 +37,8 @@ func TestUsageErrorsExitWithStatusTwo(t *testing.T) {
 	for _, args := range [][]string{
 		{}, {"bogus"}, {"thumbnails"}, {"thumbnails", "bogus"}, {"gallery", "update", "other"}, {"gallery", "delete"},
 		{"thumbnails", "delete", "--size", "huge"}, {"thumbnails", "delete", "--size"}, {"thumbnails", "delete", "a", "b"},
-		{"images", "duplicates"}, {"images", "split-by-year"}, {"images", "fix-names"}, {"metadata", "delete"},
+		{"images", "duplicates"}, {"images", "split-by-year"}, {"metadata", "delete"},
+		{"images", "fix-names", "a", "b"},
 		{"thumbnails", "disk-usage", "--bogus"}, {"completion", "fish"},
 		{"directory"}, {"directory", "layout"}, {"directory", "layout", "bogus"},
 		{"directory", "layout", "create"}, {"directory", "layout", "create", "a", "b", "c"},
@@ -124,6 +125,41 @@ func TestCheckAndDiskUsageNeedAlbumsAndThumbnails(t *testing.T) {
 	testutil.Write(t, filepath.Join(root, "albums", "A", "p.jpg"), "x")
 	if code, out, _ := run(t, "thumbnails", "check"); code != 1 || !strings.Contains(out, "Missing thumbnail: A/p.jpg.webp") {
 		t.Errorf("check: %d %s", code, out)
+	}
+}
+
+func TestFixNamesDefaultsToAlbumsDir(t *testing.T) {
+	root := setup(t)
+	testutil.Write(t, filepath.Join(root, "albums", "Trip ", "p.jpg"), "x")
+	// No DIRECTORY argument: fix-names must target ALBUMS_DIR from the config.
+	if code, out, stderr := run(t, "images", "fix-names", "-n"); code != 0 || !strings.Contains(out, "Would rename 1") {
+		t.Fatalf("dry-run default: code %d out=%s err=%s", code, out, stderr)
+	}
+	if testutil.Exists(filepath.Join(root, "albums", "Trip")) {
+		t.Fatal("dry-run must not rename")
+	}
+	if code, _, stderr := run(t, "images", "fix-names"); code != 0 {
+		t.Fatalf("rename default: code %d err=%s", code, stderr)
+	}
+	if testutil.Exists(filepath.Join(root, "albums", "Trip ")) || !testutil.Exists(filepath.Join(root, "albums", "Trip")) {
+		t.Error("fix-names with no argument should trim the trailing space under ALBUMS_DIR")
+	}
+}
+
+func TestFixNamesFlags(t *testing.T) {
+	root := setup(t)
+	testutil.Write(t, filepath.Join(root, "albums", "x.jpg"), "x")
+	if code, out, _ := run(t, "images", "fix-names", "-h"); code != 0 || !strings.Contains(out, "Usage: photina images fix-names") {
+		t.Errorf("help: %d %s", code, out)
+	}
+	if code, _, stderr := run(t, "images", "fix-names", "-l", "4", "."); code != 1 || !strings.Contains(stderr, "max-length needs a number >= 8") {
+		t.Errorf("bad max-length: %d %s", code, stderr)
+	}
+	if code, _, stderr := run(t, "images", "fix-names", "--bogus"); code != 2 || !strings.Contains(stderr, "sage") {
+		t.Errorf("unknown flag: %d %s", code, stderr)
+	}
+	if code, _, stderr := run(t, "images", "fix-names", "-n", "-l", "50"); code != 0 {
+		t.Errorf("good -l on default dir: %d %s", code, stderr)
 	}
 }
 

@@ -79,7 +79,8 @@ README.md                 end-user installation and usage
 Use `photina thumbnails update|check|disk-usage|delete`,
 `photina metadata update|delete` (thumbnails and metadata are separate caches),
 `photina gallery update|delete admin|guest`, `photina caddy update`,
-`photina images duplicates check|eliminate`, `photina images fix-names DIR`,
+`photina images duplicates check|eliminate`, `photina images fix-names [DIR]`
+(DIR defaults to `ALBUMS_DIR`),
 `photina images split-by-year DIR`,
 `photina directory layout create HOST [DEST]`,
 `photina directory layout cleanup [DIR]` and `photina completion [bash|zsh]`
