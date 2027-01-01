@@ -36,6 +36,8 @@ photina caddy update
 photina images duplicates check | eliminate
 photina images fix-names [-n|--dry-run] [-l|--max-length N] DIRECTORY
 photina images split-by-year DIRECTORY
+photina directory layout create HOST [DESTINATION]
+photina directory layout cleanup [DIRECTORY]
 photina completion [bash|zsh]
 ```
 
@@ -195,6 +197,44 @@ photina completion [bash|zsh]
   of the Storage Box) or the server's own filesystem, where the real names
   are visible. Rerun `photina thumbnails update` afterwards, since renamed media
   get new thumbnails and the old ones become stale.
+
+- `photina directory layout create HOST [DESTINATION]` mirrors a remote
+  Photina server's album directory structure as empty directories, so a local
+  tree matches the server's albums. HOST is an ssh destination in `user@host`
+  form, carrying both the user and the address (for example
+  `root@198.51.100.10`), or just a name the user's ssh config resolves; it is
+  passed to `ssh` unchanged, so the server address stays out of this repository.
+  `ssh` is run interactively with the user's
+  terminal attached, so it can prompt for the user and password (or a host key)
+  when needed, and only its standard output is captured. The two remote
+  commands (`cat`, then `find`) share **one** ssh connection through
+  connection multiplexing (`ControlMaster=auto`, `ControlPath` under
+  `$TMPDIR`, `ControlPersist=30`), so the user authenticates at most once; the
+  connection is torn down with `ssh -O exit` when the command ends
+  (`src/internal/directory`, `sshSession`). photina reads HOST's configuration
+  (`/etc/photina/photina.conf`) with `cat` and parses it with
+  `src/internal/config` (the one config parser, never executing it or
+  re-parsing it in a shell) to learn `ALBUMS_DIR` (falling back to the template
+  default), then runs `find . -type d` under that directory and recreates every
+  directory below DESTINATION (default: the current directory). Existing
+  directories are left untouched and no files are copied. It needs the `ssh`
+  client locally. A directory whose name **is or begins with** a four-digit
+  year (for example `2018` or `2018_08_14-25 - Елена, Соколски манастир, Шипка`)
+  is recreated only when that year is at most one year back (the current year
+  or the previous one; future years are kept as well); older year directories,
+  and their whole subtree, are skipped. Directories that do not start with a
+  year are always recreated. The leading year must be the whole name or be
+  followed by a non-digit, so `12345` is not treated as a year. The check looks
+  at every path component (`recentYears`/`hasOldYear`/`dirYear` in
+  `src/internal/directory`, against the local clock's year), so a year folder
+  nested anywhere is filtered the same way.
+- `photina directory layout cleanup [DIRECTORY]` removes empty directories
+  under DIRECTORY (default: the current directory), deepest first. It only
+  removes real directories once they are empty (`os.Remove` fails on a
+  non-empty directory, which is the safety guard); files and symbolic links are
+  never touched, and DIRECTORY itself is kept even when it ends up empty. It
+  pairs with `create`: mirror the layout, drop media into the folders you need,
+  then clean up the folders you never filled.
 
 The normal update sequence is:
 

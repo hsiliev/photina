@@ -30,6 +30,8 @@ Commands:
   images duplicates eliminate             hard-link duplicates' generated files
   images fix-names [-n] [-l N] DIRECTORY  make names SMB-safe (trim, shorten, report)
   images split-by-year DIRECTORY          move images into YYYY folders by EXIF date
+  directory layout create HOST [DEST]     mirror a remote server's album folders
+  directory layout cleanup [DIR]          remove empty directories
   completion [bash|zsh]                   tab completion script, or setup help
 
 Run "photina thumbnails delete --help" for details.
@@ -60,7 +62,7 @@ func Run(args []string, assets fs.FS) error {
 		return fail()
 	}
 	command, action, rest := args[0], args[1], args[2:]
-	if command == "images" && action == "duplicates" {
+	if (command == "images" && action == "duplicates") || (command == "directory" && action == "layout") {
 		if len(rest) < 1 {
 			return fail()
 		}
@@ -93,6 +95,10 @@ func Run(args []string, assets fs.FS) error {
 		return fixNames(rest)
 	case "images split-by-year":
 		return splitByYear(rest)
+	case "directory layout create":
+		return directoryLayoutCreate(rest)
+	case "directory layout cleanup":
+		return directoryLayoutCleanup(rest)
 	}
 	return fail()
 }

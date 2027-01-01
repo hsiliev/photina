@@ -27,12 +27,13 @@ _photina() {
   local cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD-1]}
   local words=
   case $COMP_CWORD in
-    1) words='thumbnails metadata gallery caddy images completion' ;;
+    1) words='thumbnails metadata gallery caddy images directory completion' ;;
     2) case ${COMP_WORDS[1]} in
          thumbnails) words='update delete check disk-usage' ;;
          metadata|gallery) words='update delete' ;;
          caddy) words='update' ;;
          images) words='duplicates fix-names split-by-year' ;;
+         directory) words='layout' ;;
          completion) words='bash zsh' ;;
        esac ;;
     *) case ${COMP_WORDS[1]}:${COMP_WORDS[2]} in
@@ -42,6 +43,7 @@ _photina() {
          thumbnails:disk-usage) words='--list' ;;
          images:duplicates) words='check eliminate' ;;
          images:fix-names) words='--dry-run --max-length' ;;
+         directory:layout) words='create cleanup' ;;
        esac
        [[ $prev == --size ]] && words='xs sm me la xl' ;;
   esac

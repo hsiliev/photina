@@ -11,6 +11,7 @@ import (
 	"github.com/hsiliev/photina/src/internal/cache"
 	"github.com/hsiliev/photina/src/internal/caddy"
 	"github.com/hsiliev/photina/src/internal/config"
+	"github.com/hsiliev/photina/src/internal/directory"
 	"github.com/hsiliev/photina/src/internal/gallery"
 	"github.com/hsiliev/photina/src/internal/images"
 	"github.com/hsiliev/photina/src/internal/lock"
@@ -537,4 +538,81 @@ func splitByYear(rest []string) error {
 		return usageError("usage: photina images split-by-year DIRECTORY\n")
 	}
 	return images.SplitByYear(rest[0])
+}
+
+// ---- directory ----
+
+const directoryLayoutCreateUsage = `Usage: photina directory layout create HOST [DESTINATION]
+
+Mirror the album directory structure of a remote Photina server as empty
+directories, so a local tree matches the server's albums.
+
+HOST          an ssh destination in user@host form, carrying both the user
+              and the address (for example root@198.51.100.10), or just a name
+              your ssh config resolves. ssh is run interactively and prompts
+              for the user and password when needed.
+DESTINATION   where the directories are created (default: the current
+              directory).
+
+photina reads HOST's configuration (` + config.DefaultPath + `) over ssh to learn
+ALBUMS_DIR, lists every directory under it, and recreates that tree. Existing
+directories are left untouched; no files are copied.
+
+A directory whose name is or begins with a four-digit year (for example 2018
+or "2018_08_14-25 - Елена") is recreated only when that year is at most one
+year back (this year or last year; future years are kept too); older year
+directories, and everything under them, are skipped. Directories that do not
+start with a year are always recreated.
+`
+
+func directoryLayoutCreate(rest []string) error {
+	pos, err := positionalArgs(rest, directoryLayoutCreateUsage, 1, 2)
+	if err != nil {
+		return err
+	}
+	o := directory.CreateOptions{Host: pos[0]}
+	if len(pos) == 2 {
+		o.Dest = pos[1]
+	}
+	return directory.Create(o)
+}
+
+const directoryLayoutCleanupUsage = `Usage: photina directory layout cleanup [DIRECTORY]
+
+Remove empty directories under DIRECTORY (default: the current directory),
+deepest first. Files and symbolic links are never touched and DIRECTORY itself
+is kept even when it ends up empty.
+`
+
+func directoryLayoutCleanup(rest []string) error {
+	pos, err := positionalArgs(rest, directoryLayoutCleanupUsage, 0, 1)
+	if err != nil {
+		return err
+	}
+	dir := "."
+	if len(pos) == 1 {
+		dir = pos[0]
+	}
+	return directory.Cleanup(dir)
+}
+
+// positionalArgs collects the non-option arguments, handling -h/--help and
+// rejecting unknown options or the wrong count (min..max inclusive).
+func positionalArgs(rest []string, usage string, min, max int) ([]string, error) {
+	var pos []string
+	for _, a := range rest {
+		switch {
+		case a == "-h" || a == "--help":
+			ui.Printf("%s", usage)
+			return nil, ui.Status(0)
+		case strings.HasPrefix(a, "-"):
+			return nil, usageError(usage)
+		default:
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) < min || len(pos) > max {
+		return nil, usageError(usage)
+	}
+	return pos, nil
 }

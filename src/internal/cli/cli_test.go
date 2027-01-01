@@ -39,6 +39,9 @@ func TestUsageErrorsExitWithStatusTwo(t *testing.T) {
 		{"thumbnails", "delete", "--size", "huge"}, {"thumbnails", "delete", "--size"}, {"thumbnails", "delete", "a", "b"},
 		{"images", "duplicates"}, {"images", "split-by-year"}, {"images", "fix-names"}, {"metadata", "delete"},
 		{"thumbnails", "disk-usage", "--bogus"}, {"completion", "fish"},
+		{"directory"}, {"directory", "layout"}, {"directory", "layout", "bogus"},
+		{"directory", "layout", "create"}, {"directory", "layout", "create", "a", "b", "c"},
+		{"directory", "layout", "cleanup", "a", "b"},
 	} {
 		if code, _, stderr := run(t, args...); code != 2 || !strings.Contains(stderr, "sage") {
 			t.Errorf("%v: code %d, stderr %q", args, code, stderr)
@@ -124,6 +127,35 @@ func TestCheckAndDiskUsageNeedAlbumsAndThumbnails(t *testing.T) {
 	}
 }
 
+func TestDirectoryLayoutCreateAndCleanup(t *testing.T) {
+	testutil.FakeTools(t, map[string]string{
+		"ssh": `for a; do last="$a"; done
+case "$last" in
+  *find*) printf './Album\n./Album/Sub\n.\n' ;;
+  *cat*) printf "ALBUMS_DIR='/mnt/gallery/albums'\n" ;;
+esac`,
+	})
+	dest := filepath.Join(t.TempDir(), "mirror")
+	if code, out, stderr := run(t, "directory", "layout", "create", "root@server", dest); code != 0 {
+		t.Fatalf("create: code %d out=%s err=%s", code, out, stderr)
+	}
+	if !testutil.Exists(filepath.Join(dest, "Album", "Sub")) {
+		t.Fatal("create did not mirror the remote directories")
+	}
+	if code, out, _ := run(t, "directory", "layout", "cleanup", dest); code != 0 || !strings.Contains(out, "Removed 2 empty directories") {
+		t.Errorf("cleanup: code %d out=%s", code, out)
+	}
+	if testutil.Exists(filepath.Join(dest, "Album")) {
+		t.Error("cleanup should have removed the empty mirrored directories")
+	}
+}
+
+func TestDirectoryLayoutHelpExitsZero(t *testing.T) {
+	if code, out, _ := run(t, "directory", "layout", "create", "--help"); code != 0 || !strings.Contains(out, "Mirror the album directory") {
+		t.Errorf("create --help: %d %s", code, out)
+	}
+}
+
 func TestCompletion(t *testing.T) {
 	if code, out, _ := run(t, "completion"); code != 0 || !strings.Contains(out, `eval "$(photina completion bash)"`) {
 		t.Errorf("help: %d %s", code, out)
@@ -146,6 +178,7 @@ func TestCompletion(t *testing.T) {
 COMP_WORDS=(photina thumbnails de) COMP_CWORD=2; _photina; echo "${COMPREPLY[*]}"
 COMP_WORDS=(photina thumbnails delete --size '') COMP_CWORD=4; _photina; echo "${COMPREPLY[*]}"
 COMP_WORDS=(photina images '') COMP_CWORD=2; _photina; echo "${COMPREPLY[*]}"
+COMP_WORDS=(photina directory layout '') COMP_CWORD=3; _photina; echo "${COMPREPLY[*]}"
 `
 	cmd := exec.Command("bash")
 	cmd.Stdin = strings.NewReader(driver)
@@ -153,7 +186,7 @@ COMP_WORDS=(photina images '') COMP_CWORD=2; _photina; echo "${COMPREPLY[*]}"
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "delete\nxs sm me la xl\nduplicates fix-names split-by-year\n"
+	want := "delete\nxs sm me la xl\nduplicates fix-names split-by-year\ncreate cleanup\n"
 	if string(out) != want {
 		t.Errorf("completions = %q, want %q", out, want)
 	}

@@ -69,6 +69,7 @@ src/                      Go sources and the files read at run time
   internal/gallery        gallery generator (index, fragments, escapes)
   internal/caddy          managed Caddy block, hashing, reload
   internal/images         duplicates, split-by-year, fix-names
+  internal/directory      mirror a remote server's album layout, clean empties
   internal/lock, cksum, ui, testutil
 docs/                     detailed project notes (see Documentation index)
 README.md                 end-user installation and usage
@@ -80,8 +81,17 @@ Use `photina thumbnails update|check|disk-usage|delete`,
 `photina metadata update|delete` (thumbnails and metadata are separate caches),
 `photina gallery update|delete admin|guest`, `photina caddy update`,
 `photina images duplicates check|eliminate`, `photina images fix-names DIR`,
-`photina images split-by-year DIR` and `photina completion [bash|zsh]`
-(docs/commands.md). The old top-level scripts (`update-thumbnails.sh`,
+`photina images split-by-year DIR`,
+`photina directory layout create HOST [DEST]`,
+`photina directory layout cleanup [DIR]` and `photina completion [bash|zsh]`
+(docs/commands.md). `directory layout create` reads `ALBUMS_DIR` from the
+configuration on a remote server over a single multiplexed `ssh` connection
+(ControlMaster, so it authenticates at most once even though it runs `cat` then
+`find`; interactive, so it can prompt for the user and password) and recreates
+that album directory tree as empty directories locally, skipping year
+directories (names that are or begin with a four-digit year, e.g. `2018` or
+`2018_08_14-25 - ...`) older than one year back (keeping this year, last year
+and any future year); `directory layout cleanup` removes empty directories. The old top-level scripts (`update-thumbnails.sh`,
 `generate-*-gallery.sh`, `delete-*.sh`, `check-missing-thumbnails.sh`,
 `du-thumbnails.sh`, `cleanup-thumbnails-and-metadata.sh`, `compare-dirs.sh`,
 `check-duplicates.sh`, `eliminate-duplicates.sh`, `split-by-year.sh`,
@@ -104,7 +114,8 @@ written in plaintext), `GUEST_ALBUMS` (album paths guests may open),
 directories must lie outside `ALBUMS_DIR`.
 
 Runtime dependencies: ImageMagick (`magick` or `convert`), `exiftool`,
-`ffmpeg`, `ffmpegthumbnailer`, and `caddy`/`sudo`/`systemctl` for serving. No
+`ffmpeg`, `ffmpegthumbnailer`, and `caddy`/`sudo`/`systemctl` for serving, plus
+`ssh` for `directory layout create`. No
 Go is needed to run (binaries come from releases). Building and testing need Go 1.22+
 (IntelliJ's copy: `~/go/go1.27.5/bin`); tests also use `shellcheck` in CI only.
 
