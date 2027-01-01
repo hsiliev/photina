@@ -19,8 +19,7 @@ the binary. CI builds both and attaches them with `SHA256SUMS` to a GitHub relea
 workers, MD5/cksum, JSON and locking are Go; only ImageMagick (`magick` or
 `convert`), `ffmpeg`, `ffmpegthumbnailer`, `exiftool`, `caddy` (password
 hashing) and `sudo`/`systemctl` (Caddy reload) run as external programs.
-There is no Bash implementation any more (`lib/` and the BATS suite were
-removed); `scripts/install.sh`, `scripts/update.sh`, `build.sh` and the `photina` launcher are the only shell scripts.
+`scripts/install.sh`, `scripts/update.sh`, `build.sh` and the `photina` launcher are the only shell scripts.
 
 ```text
 photina thumbnails update
@@ -52,9 +51,8 @@ photina completion [bash|zsh]
   `zsh` it prints the script, which starts with comments saying how to enable it
   (`src/internal/cli/completion.go`; keep its word
   lists in sync with the commands above, `cli_test.go` drives it).
-- `photina caddy update` is the former `update-caddy.sh` logic: it renders the
-  managed Caddy block (`src/internal/caddy`) and reloads Caddy.
-- The old top-level scripts and `lib/` were removed; do not recreate them.
+- `photina caddy update` renders the managed Caddy block (`src/internal/caddy`)
+  and reloads Caddy.
 - Configuration is parsed, never executed (`src/internal/config`): Bash-style
   `KEY=value`, quotes, arrays `(a "b c")`, comments, `$VAR` and
   `${VAR:-default}`. Command substitution (`$(...)`, backticks) is rejected
@@ -119,8 +117,7 @@ photina completion [bash|zsh]
   until the scan ends, then the table. `--list` also prints every file with its group and
   size while scanning; it does not modify anything and takes no lock.
 - Stale-file cleanup has no command of its own: `thumbnails update` and
-  `metadata update` run it for their tree (the former
-  `cleanup-thumbnails-and-metadata.sh` was removed). Cleanup output says
+  `metadata update` run it for their tree. Cleanup output says
   whether a stale file belongs to a missing album or a missing original; it
   compares every file under the cache, regardless of extension. Expected
   paths come from `media.ExpectedFiles` and `thumbs.ExpectedFor`.
@@ -262,7 +259,7 @@ script name into the lock file. Two kinds exist:
 - `gallery` (keyed by `OUTPUT_DIR`): `gallery update`, `gallery delete` and
   `caddy update`, so admin, guest and the shared Caddyfile are serialized.
 
-Lock files are `${TMPDIR:-/tmp}/photina-<kind>-<cksum of the directory>.lock` (POSIX `cksum`, reimplemented in `src/internal/cksum` so names match the old ones),
+Lock files are `${TMPDIR:-/tmp}/photina-<kind>-<cksum of the directory>.lock` (POSIX `cksum` in `src/internal/cksum`),
 outside the protected directories so cleanup and deletion never see them.
 Uses `syscall.Flock`. A second job prints a warning with the lock
 file path and holder, and the command `rm -- '<lock file>'` to override it

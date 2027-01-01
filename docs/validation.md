@@ -86,7 +86,7 @@ showed 2 columns at 320px, 3 at 390px, 4 at 768px, and 4 at 1280px, with no
 horizontal overflow. Resizing back to 320px restored 2 columns. Reopening
 and scrolling loaded all 12 photos, and a long unbroken title stayed within
 the viewport. Grid and justified layouts also fit at 320px; a custom 90px
-size remained 90px and produced 3 cascading columns. The BATS tests (since replaced by the Go tests), generated JavaScript
+size remained 90px and produced 3 cascading columns. The Go tests, generated JavaScript
 syntax checks, and `git diff --check` passed.
 
 ## CI

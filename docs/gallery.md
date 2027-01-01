@@ -6,21 +6,18 @@ notes. Part of the project notes in [AGENTS.md](../AGENTS.md).
 ## Performance notes
 
 - The generator is Go (`src/internal/gallery`), so there are no per-file process
-  forks any more. Metadata JSON is read once per album from
+  forks. Metadata JSON is read once per album from
   `METADATA_DIR` (`metadata.Read` / `metadata.Parse`), thumbnail mtimes come
   from `os.Stat`, and every gallery template is loaded once up front
   (`loadTemplates`) into a map that is read-only afterwards, so the goroutines
   that render nested fragments (a pool of at most 5) can share it. `go test
   -race` guards this.
-- The Go output was verified byte-identical to the former Bash generator on a
-  fixture with `&`, Cyrillic and Greek names, dated albums, `album.jpg`,
-  `.avi`, `.mp4` and `.tif` files (Bash run with `LC_ALL=C`). Verify
-  performance or structure changes by diffing generated output against the
-  previous version.
-- Sorting is byte-wise (C locale), as the Bash was run with `LC_ALL=C`; the old
-  Bash used the locale sort for media order, which on a non-C locale could
-  differ for unusual names (album cover, media order).
-- Generated files are mode 0644 (Bash `mktemp` created 0600).
+- Verify performance or structure changes by diffing generated output against
+  the previous version, using a fixture with `&`, Cyrillic and Greek names,
+  dated albums, `album.jpg`, `.avi`, `.mp4` and `.tif` files.
+- Sorting is byte-wise (C locale) everywhere, including the album cover and
+  media order.
+- Generated files are mode 0644.
 
 ## Gallery generation architecture
 
@@ -203,9 +200,8 @@ Each fragment begins with internal comments like:
 
 `FragmentVersion` in `src/internal/gallery/gallery.go` must be incremented
 when fragment structure, lazy-loading markup, or viewer image URLs change. Never
-lower it: fragments from an older version would look current (version 12
-fragments referenced the removed `_medium.webp`, breaking the viewer; the
-version is now 16). Fragments are reused
+lower it (fragments from an older version would look current); it is now 16.
+Fragments are reused
 only when the version matches, the manifest checksum matches the current
 `md5sums.txt`, and the `photina-children` checksum (of the visible immediate
 child album names plus their album and photo counts,

@@ -34,8 +34,7 @@ explicitly asks for a change, never write to or delete anything under
 Photina is a Go (stdlib only) static photo/video gallery generator. Source
 media is stored under `ALBUMS_DIR`; generated thumbnails and metadata are
 stored in `THUMBNAILS_DIR` and `METADATA_DIR`; gallery HTML is written under
-`OUTPUT_DIR/admin` and `OUTPUT_DIR/guest`. It was ported from Bash (the `lib/`
-tree and the BATS tests are gone; do not recreate them). Only ImageMagick and
+`OUTPUT_DIR/admin` and `OUTPUT_DIR/guest`. Only ImageMagick and
 ffmpeg do image/video work, as external programs.
 
 ## Project layout
@@ -91,11 +90,8 @@ configuration on a remote server over a single multiplexed `ssh` connection
 that album directory tree as empty directories locally, skipping year
 directories (names that are or begin with a four-digit year, e.g. `2018` or
 `2018_08_14-25 - ...`) older than one year back (keeping this year, last year
-and any future year); `directory layout cleanup` removes empty directories. The old top-level scripts (`update-thumbnails.sh`,
-`generate-*-gallery.sh`, `delete-*.sh`, `check-missing-thumbnails.sh`,
-`du-thumbnails.sh`, `cleanup-thumbnails-and-metadata.sh`, `compare-dirs.sh`,
-`check-duplicates.sh`, `eliminate-duplicates.sh`, `split-by-year.sh`,
-`fix-names.sh`) were removed; do not recreate them. When adding a subcommand,
+and any future year); `directory layout cleanup` removes empty directories.
+When adding a subcommand,
 update `usage`, the dispatch and the completion word lists in `src/internal/cli`,
 plus docs/commands.md and tests. Bad usage exits 2, other failures 1.
 
@@ -119,19 +115,19 @@ Runtime dependencies: ImageMagick (`magick` or `convert`), `exiftool`,
 Go is needed to run (binaries come from releases). Building and testing need Go 1.22+
 (IntelliJ's copy: `~/go/go1.27.5/bin`); tests also use `shellcheck` in CI only.
 
-## Invariants of the port
+## Invariants
 
 - Stale cleanup safety must not be weakened: a cached file is removed only when
   its original is verified missing; cleanup is skipped if any album failed and
   refused if the albums dir is empty/unreadable.
 - Locks (`syscall.Flock` on `${TMPDIR:-/tmp}/photina-<kind>-<cksum>.lock`,
   `cache` keyed by THUMBNAILS_DIR, `gallery` by OUTPUT_DIR) are held until the
-  command ends. `cksum` is POSIX cksum, reimplemented to keep lock and fragment
-  marker names compatible.
+  command ends. `cksum` is POSIX cksum (`src/internal/cksum`), used for the
+  lock and fragment marker names.
 - Sorting is byte-wise (C locale); output files are 0644.
-- Gallery output was verified byte-identical to the Bash generator; keep the
-  `FragmentVersion` rule below. The template map is read-only while goroutines
-  render (guarded by `go test -race`).
+- Gallery output format is frozen; keep the `FragmentVersion` rule below. The
+  template map is read-only while goroutines render (guarded by `go test
+  -race`).
 - Never use shared mutable state between workers; each owns its album.
 
 ## Code conventions
@@ -141,7 +137,7 @@ Go is needed to run (binaries come from releases). Building and testing need Go 
   `testutil.FakeTools` (stub `caddy`/`sudo` on PATH). Quality tools from
   `~/workspace` (`crapper`, `dryer`, `mutator`): keep CRAP under 10 per function
   where practical.
-- After adding, removing or porting a feature, update this file and the matching
+- After adding, removing or changing a feature, update this file and the matching
   docs page in the same change.
 
 ## Gallery page invariants
