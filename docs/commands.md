@@ -145,7 +145,9 @@ photina completion [bash|zsh]
   the pull may have replaced the script), then downloads the binary for this machine from the **latest** GitHub
   release (the tag comes from the `/releases/latest` redirect), verifies its
   SHA-256 against `SHA256SUMS`, and warns "the sources and the binary do not
-  match" when the checkout is not exactly that tag. `PHOTINA_REPO` and
+  match" when the checkout is not exactly that tag. Warnings go to stderr
+  through a `warn` helper that colors them red on a terminal and stays plain
+  when stderr is redirected or piped. `PHOTINA_REPO` and
   `PHOTINA_RELEASE_URL` override the source; an existing binary is kept if the
   download fails. It links `./photina` into `${PHOTINA_BIN_DIR:-/usr/local/bin}` and runs `photina caddy update`, which regenerates Photina's managed Caddy block (from
   `src/templates/Caddyfile.template`, `src/internal/caddy`) and reloads Caddy

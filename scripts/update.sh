@@ -5,6 +5,15 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(dirname -- "$script_dir")
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# Warnings are red on a terminal, plain when stderr is redirected or piped.
+if [[ -t 2 ]]; then
+  _red=$(tput setaf 1 2>/dev/null || printf '\033[31m')
+  _reset=$(tput sgr0 2>/dev/null || printf '\033[0m')
+else
+  _red='' _reset=''
+fi
+warn() { printf '%swarning: %s%s\n' "$_red" "$*" "$_reset" >&2; }
+
 usage() {
   cat <<'EOF'
 Usage: update.sh [--no-pull]
@@ -65,8 +74,8 @@ download_binary() {
     fi
     checkout=$(git -C "$repo_dir" describe --tags --exact-match 2>/dev/null || true)
     if [[ $tag != latest && $checkout != "$tag" ]]; then
-      echo "warning: the sources and the binary do not match: the binary is release $tag, the checkout is ${checkout:-$(git -C "$repo_dir" describe --tags --always 2>/dev/null || echo unknown)}." >&2
-      echo "warning: check out $tag (git checkout $tag) or pull the matching branch, or build the binary with ./build.sh." >&2
+      warn "the sources and the binary do not match: the binary is release $tag, the checkout is ${checkout:-$(git -C "$repo_dir" describe --tags --always 2>/dev/null || echo unknown)}."
+      warn "check out $tag (git checkout $tag) or pull the matching branch, or build the binary with ./build.sh."
     fi
   fi
   tmp=$(mktemp -d)
@@ -79,7 +88,7 @@ download_binary() {
   else
     rm -rf "$tmp"
     [[ -x $repo_dir/$name ]] || die "cannot download $name from $base and none is present (build it with ./build.sh)"
-    echo "warning: download failed; keeping the existing $name" >&2
+    warn "download failed; keeping the existing $name"
   fi
 }
 
